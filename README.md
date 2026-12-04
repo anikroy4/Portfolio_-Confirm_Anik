@@ -23,9 +23,10 @@ A high-performance, responsive personal portfolio and showcase built with **Reac
 - **⚡ Modern Tech Stack**: Powered by **React 19**, **Vite 8**, and **Tailwind CSS v4** with native `@tailwindcss/vite` bundling for blazing fast load times and instant HMR.
 - **🎨 Glassmorphism & Bento Grid UI**: Ambient background glow, backdrop filters, fluid responsive layouts for mobile, tablet, and ultra-wide screens.
 - **🌓 Dynamic Dark / Light Mode**: Seamless theme toggling with automatic user system preference detection and `localStorage` persistence.
-- **🐙 Live GitHub Repositories Integration**:
-  - Direct integration with GitHub's REST API (`api/github-projects.js` Vercel Serverless Function) with stale-while-revalidate caching.
-  - Client-side data curation with live star count synchronization and fallback state.
+- **🐙 Automated 24-Hour GitHub Data Sync**:
+  - **Client-side 24-hour sync engine** (`src/services/githubSync.js` + `src/hooks/useGithubSync.js`): Caches synced repositories in `localStorage` for 24 hours, automatically re-syncs across Home, Projects, and Resume after 24 hours (including open-tab timers and tab-focus/online checks), automatically discovers and categorizes newly created repositories, and supports manual on-demand refresh.
+  - **Serverless Edge 24-hour caching** (`api/github-projects.js`): Vercel Serverless Function with pagination, optional `GITHUB_TOKEN` support, and `s-maxage=86400` (24-hour) CDN caching.
+  - **Daily GitHub Actions workflow** (`.github/workflows/sync-github-data.yml` + `scripts/sync-github-data.mjs`): Runs automatically every 24 hours (`0 0 * * *` UTC) to keep the bundled `src/data/githubProjectsData.js` dataset in sync and commits updates whenever repositories change.
   - Category filters: *React & Web Apps*, *Full-Stack / MERN*, *Live Demos*, *Frontend & UI*, *Games*, *C / Algorithms*, *Java & OOP*.
   - **Quick search** with instant keyboard shortcuts (`/` to focus search, `Escape` to clear/blur).
 - **📝 Functional Contact Form**: Direct in-page message delivery powered by **Web3Forms** without needing an external backend server.
@@ -39,22 +40,32 @@ A high-performance, responsive personal portfolio and showcase built with **Reac
 
 ```text
 Portfolio/
+├── .github/
+│   └── workflows/
+│       └── sync-github-data.yml  # Daily 24h GitHub Actions workflow to sync repo data
 ├── api/
-│   └── github-projects.js      # Vercel serverless function for GitHub API caching
+│   └── github-projects.js        # Vercel serverless function with 24-hour edge caching
 ├── public/
-│   ├── Anik_Roy_CV.pdf         # Downloadable CV document
-│   ├── resume.pdf              # Downloadable Resume document
-│   ├── profile.jpg             # High-res profile avatar
-│   └── assets/                 # Mockups and project visual assets
+│   ├── Anik_Roy_CV.pdf           # Downloadable CV document
+│   ├── resume.pdf                # Downloadable Resume document
+│   ├── profile.jpg               # High-res profile avatar
+│   └── assets/                   # Mockups and project visual assets
+├── scripts/
+│   └── sync-github-data.mjs      # CLI & CI script to refresh githubProjectsData.js
 ├── src/
 │   ├── components/
-│   │   ├── Banner.jsx          # Notification & announcement banner
-│   │   ├── SiteBanner.jsx      # Top alert component
-│   │   └── SocialBar.jsx       # Floating social icon navigation with tooltips
+│   │   ├── Banner.jsx            # Notification & announcement banner
+│   │   ├── SiteBanner.jsx        # Top alert component
+│   │   └── SocialBar.jsx         # Floating social icon navigation with tooltips
 │   ├── data/
-│   │   └── githubProjectsData.js # Curated project dataset & category mappings
+│   │   └── githubProjectsData.js # Curated & daily-synced project dataset
 │   ├── hooks/
-│   │   └── useReveal.jsx       # Custom intersection observer animation hook
+│   │   ├── useGithubSync.js      # 24-hour auto-syncing React hook for GitHub data
+│   │   └── useReveal.jsx         # Custom intersection observer animation hook
+│   ├── services/
+│   │   └── githubSync.js         # 24h localStorage cache & API/GitHub sync manager
+│   ├── utils/
+│   │   └── githubProjectMapper.js # Shared repo normalization, categorization & merging
 │   ├── pages/
 │   │   ├── header/Header.jsx   # Floating frosted navbar with dark mode toggle
 │   │   ├── footer/Footer.jsx   # Responsive footer with social links & branding
@@ -132,8 +143,9 @@ Inside `.env.local`, set your **Web3Forms Access Key** for form submissions:
 # Get a free key instantly at https://web3forms.com
 VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key_here
 
-# Optional: GitHub username for repository fetching
+# Optional: GitHub username & token for daily sync / higher API rate limits
 GITHUB_USERNAME=anikroy4
+GITHUB_TOKEN=
 ```
 
 ### 4. Start Development Server
@@ -154,6 +166,7 @@ Open your browser and navigate to `http://localhost:5173`.
 | `npm run build` | Compiles and bundles production-ready assets into the `dist/` folder. |
 | `npm run preview` | Starts a local server to preview the production build output. |
 | `npm run lint` | Runs ESLint across the project to check for linting errors. |
+| `npm run sync:github` | Manually syncs `src/data/githubProjectsData.js` with live GitHub repositories. |
 
 ---
 
@@ -165,7 +178,9 @@ This project includes a pre-configured `vercel.json` file for single-page routin
 
 ```json
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }
 ```
 

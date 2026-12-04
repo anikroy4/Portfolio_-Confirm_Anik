@@ -1,5 +1,6 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useGithubSync } from '../hooks/useGithubSync';
 
 const resumeData = {
   name: 'Anik Roy',
@@ -138,70 +139,12 @@ const resumeData = {
   ]
 };
 
-const githubUsername = 'anikroy4';
-const skillAliases = {
-  js: 'JavaScript',
-  javascript: 'JavaScript (ES6+)',
-  ts: 'TypeScript',
-  typescript: 'TypeScript',
-  html: 'HTML5',
-  html5: 'HTML5',
-  css: 'CSS3',
-  css3: 'CSS3',
-  tailwind: 'Tailwind CSS',
-  tailwindcss: 'Tailwind CSS',
-  react: 'React.js',
-  'react.js': 'React.js',
-  node: 'Node.js',
-  nodejs: 'Node.js',
-  'node.js': 'Node.js',
-  express: 'Express.js',
-  mongodb: 'MongoDB',
-  mongoose: 'Mongoose',
-  python: 'Python',
-  bootstrap: 'Bootstrap',
-  firebase: 'Firebase'
-};
-
-function normalizeSkill(skill) {
-  return skillAliases[skill.toLowerCase()] || skill;
-}
-
 export default function Resume() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedItem, setCopiedItem] = useState(null);
   const [showPdfModal, setShowPdfModal] = useState(false);
-  const [githubExtraSkills, setGithubExtraSkills] = useState([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadGithubSkills() {
-      try {
-        const response = await fetch(
-          `https://api.github.com/users/${githubUsername}/repos?per_page=100`,
-          { signal: controller.signal }
-        );
-
-        if (!response.ok) return;
-
-        const repositories = await response.json();
-        const skills = repositories
-          .filter(repo => !repo.fork)
-          .flatMap(repo => [repo.language, ...(repo.topics || [])])
-          .filter(Boolean)
-          .map(normalizeSkill);
-
-        setGithubExtraSkills([...new Set(skills)]);
-      } catch {
-        // Fallback silently
-      }
-    }
-
-    loadGithubSkills();
-    return () => controller.abort();
-  }, []);
+  const { skills: githubExtraSkills } = useGithubSync();
 
   const filteredSkills = useMemo(() => {
     let pool = [];
@@ -492,7 +435,7 @@ export default function Resume() {
                 >
                   All
                 </button>
-                {Object.entries(resumeData.skillCategories).map(([key, cat]) => (
+                {Object.keys(resumeData.skillCategories).map((key) => (
                   <button
                     key={key}
                     type="button"

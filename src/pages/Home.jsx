@@ -1,14 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useGithubSync } from '../hooks/useGithubSync';
 
 const titles = ['Front-End Developer', 'React Enthusiast', 'MERN Stack Learner', 'UI/UX Designer'];
-
-const techCategories = {
-  languages: ['JavaScript', 'TypeScript', 'Python', 'HTML', 'HTML5', 'CSS', 'CSS3'],
-  frameworks: ['React', 'Next.js', 'Vue', 'Angular', 'Express', 'Node.js', 'Django'],
-  libraries: ['Mongoose', 'Axios', 'Redux', 'jQuery', 'Framer Motion', 'Firebase', 'Socket.io', 'JSON Web Token'],
-  databases: ['MongoDB', 'MySQL', 'PostgreSQL', 'Firebase'],
-  css: ['Tailwind CSS', 'Bootstrap', 'SCSS', 'Sass', 'styled-components']
-};
 
 const expertiseMap = {
   fullstack: { label: 'Full-Stack', icon: '⚡', color: 'from-blue-600 to-indigo-600' },
@@ -20,164 +14,94 @@ const expertiseMap = {
 
 const fallbackProjects = [
   {
-    title: 'Todo FullStack Project',
-    description: 'Full-stack Todo application with authentication, CRUD operations, and persistent storage using MERN stack.',
+    title: 'NOVACRAFT Ecommarce',
+    description: 'Full-stack e-commerce platform built with modern JavaScript, responsive storefront UI, and live Vercel deployment.',
     expertise: 'fullstack',
     languages: ['JavaScript'],
-    frameworks: ['React', 'Express', 'Node.js'],
-    libraries: ['Mongoose', 'JSON Web Token'],
-    databases: ['MongoDB'],
-    css: ['CSS3'],
-    tech: ['JavaScript', 'React', 'Node.js', 'Express', 'MongoDB', 'Mongoose', 'JWT'],
-    stars: 3,
-    liveLink: 'https://github.com/anikroy4/Todo_FullStack_Project',
-    sourceLink: 'https://github.com/anikroy4/Todo_FullStack_Project',
-    gradient: 'from-blue-600 via-indigo-600 to-purple-600',
-    highlights: ['Authentication', 'CRUD API', 'Data Persistence']
-  },
-  {
-    title: 'Social Media Clone',
-    description: 'Social media clone demonstrating posts, likes, comments, and complete user interaction flows.',
-    expertise: 'fullstack',
-    languages: ['JavaScript'],
-    frameworks: ['React', 'Express', 'Node.js'],
-    libraries: ['Mongoose'],
-    databases: ['MongoDB'],
-    css: ['CSS3'],
-    tech: ['JavaScript', 'React', 'Node.js', 'MongoDB', 'Express', 'Mongoose'],
-    stars: 2,
-    liveLink: 'https://github.com/anikroy4/Social_Media_Clone',
-    sourceLink: 'https://github.com/anikroy4/Social_Media_Clone',
-    gradient: 'from-slate-800 via-blue-800 to-indigo-700',
-    highlights: ['Post System', 'Like/Comment', 'User Auth']
-  },
-  {
-    title: 'Simple Calculator',
-    description: 'Lightweight calculator with clean UI, built with vanilla HTML, CSS, and JavaScript fundamentals.',
-    expertise: 'frontend',
-    languages: ['JavaScript', 'HTML', 'CSS'],
-    frameworks: [],
+    frameworks: ['React'],
     libraries: [],
     databases: [],
-    css: ['CSS3'],
-    tech: ['JavaScript', 'HTML', 'CSS'],
+    css: ['Tailwind CSS'],
+    tech: ['JavaScript', 'React', 'Tailwind CSS', 'Vercel'],
     stars: 1,
-    liveLink: 'https://github.com/anikroy4/Simple-Calculator',
-    sourceLink: 'https://github.com/anikroy4/Simple-Calculator',
+    isLive: true,
+    liveLink: 'https://novacraftecommarcebd.vercel.app/',
+    sourceLink: 'https://github.com/anikroy4/NOVACRAFT-Ecommarce',
+    gradient: 'from-blue-600 via-indigo-600 to-purple-600',
+    highlights: ['Live on Vercel', 'Full-Stack Architecture', 'E-Commerce']
+  },
+  {
+    title: 'Craftbit Tech BD LTD',
+    description: 'Official company website for Craftbit Tech BD showcasing software services, project portfolio, and client solutions.',
+    expertise: 'frontend',
+    languages: ['JavaScript'],
+    frameworks: ['React'],
+    libraries: [],
+    databases: [],
+    css: ['Tailwind CSS'],
+    tech: ['React', 'Tailwind CSS', 'JavaScript', 'Vercel'],
+    stars: 1,
+    isLive: true,
+    liveLink: 'https://craftbit-tech-bd-ltd.vercel.app',
+    sourceLink: 'https://github.com/anikroy4/Craftbit-Tech-BD_LTD',
+    gradient: 'from-slate-800 via-blue-800 to-indigo-700',
+    highlights: ['Agency Brand', 'Responsive Design', 'Live on Vercel']
+  },
+  {
+    title: 'Cleaningwebsite',
+    description: 'Full-stack cleaning service business platform with service booking, customer inquiry flow, and responsive UI.',
+    expertise: 'fullstack',
+    languages: ['JavaScript'],
+    frameworks: ['React'],
+    libraries: [],
+    databases: [],
+    css: ['Tailwind CSS'],
+    tech: ['React', 'Tailwind CSS', 'JavaScript', 'Vercel'],
+    stars: 1,
+    isLive: true,
+    liveLink: 'https://cleaningwebsite-three.vercel.app',
+    sourceLink: 'https://github.com/anikroy4/Cleaningwebsite',
     gradient: 'from-blue-500 via-blue-600 to-indigo-600',
-    highlights: ['Vanilla JS', 'Clean UI', 'Responsive']
+    highlights: ['Service Booking', 'Clean UI', 'Live on Vercel']
   }
 ];
 
-const technologyAliases = {
-  javascript: 'JavaScript', js: 'JavaScript',
-  typescript: 'TypeScript', ts: 'TypeScript',
-  python: 'Python', py: 'Python',
-  php: 'PHP',
-  html: 'HTML', html5: 'HTML5',
-  css: 'CSS', css3: 'CSS3',
-  scss: 'SCSS', sass: 'Sass',
-  tailwind: 'Tailwind CSS', tailwindcss: 'Tailwind CSS',
-  bootstrap: 'Bootstrap',
-  react: 'React', 'react.js': 'React', reactjs: 'React',
-  nextjs: 'Next.js', 'next.js': 'Next.js',
-  vue: 'Vue', angular: 'Angular',
-  node: 'Node.js', 'node.js': 'Node.js', nodejs: 'Node.js',
-  express: 'Express', 'express.js': 'Express', expressjs: 'Express',
-  django: 'Django', laravel: 'Laravel',
-  mongodb: 'MongoDB', mongo: 'MongoDB',
-  mysql: 'MySQL', postgresql: 'PostgreSQL',
-  mongoose: 'Mongoose', axios: 'Axios', redux: 'Redux',
-  jquery: 'jQuery', firebase: 'Firebase',
-  'socket.io': 'Socket.io', socketio: 'Socket.io',
-  'framer-motion': 'Framer Motion', framermotion: 'Framer Motion',
-  'styled-components': 'styled-components', styledcomponents: 'styled-components',
-  jwt: 'JSON Web Token', 'json-web-token': 'JSON Web Token', 'json web token': 'JSON Web Token',
-  figma: 'Figma', photoshop: 'Photoshop', illustrator: 'Illustrator',
-  netlify: 'Netlify', vercel: 'Vercel', git: 'Git', github: 'GitHub', npm: 'npm'
-};
-
-const gradients = [
-  'from-blue-600 via-indigo-600 to-purple-600',
-  'from-slate-800 via-blue-800 to-indigo-700',
-  'from-blue-500 via-blue-600 to-indigo-600',
-  'from-indigo-600 via-blue-700 to-slate-700',
-  'from-blue-700 via-indigo-700 to-blue-800',
-  'from-slate-700 via-indigo-700 to-blue-700'
-];
-
-function categorizeTech(allTech) {
-  const categories = { languages: [], frameworks: [], libraries: [], databases: [], css: [] };
-  allTech.forEach(tech => {
-    const normalized = technologyAliases[tech.toLowerCase()] || tech;
-    for (const [category, names] of Object.entries(techCategories)) {
-      if (names.some(name => normalized.toLowerCase() === name.toLowerCase())) {
-        if (!categories[category].includes(normalized)) {
-          categories[category].push(normalized);
-        }
-        return;
-      }
-    }
-  });
-  return categories;
-}
-
-const fullstackTitleKeywords = ['fullstack', 'full-stack', 'full_stack', 'portfolio', 'social_media', 'socialmedia', 'social-media', 'elderlycare', 'caregiver', 'cleaning'];
-const forceFullstackTitles = ['Todo FullStack Project', 'Todo_FullStack_Project', 'Social Media Clone', 'Social_Media_Clone', 'ElderlyCareGiverWeb', 'Final Portfolio', 'Final-Portfolio', 'Portfolio', 'Cleaning Website', 'Cleaning-Website', 'Quriarbox-website', 'CleaningWebsite'];
-
-function determineExpertise(categories, title = '') {
-  const normalizedTitle = title ? title.toLowerCase().replace(/[\s-]/g, '_') : '';
-  if (forceFullstackTitles.some(t => t.toLowerCase() === (title || '').toLowerCase()) ||
-      fullstackTitleKeywords.some(kw => normalizedTitle.includes(kw.toLowerCase()))) {
-    return 'fullstack';
+function formatSyncTime(timestamp) {
+  if (!timestamp) return null;
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    }).format(new Date(timestamp));
+  } catch {
+    return null;
   }
-  const hasBackend = categories.frameworks.some(f => ['Express', 'Node.js', 'Django', 'Laravel'].includes(f)) ||
-                     categories.databases.length > 0;
-  const hasFrontend = categories.frameworks.includes('React') ||
-                      categories.languages.some(l => ['HTML', 'HTML5', 'CSS', 'CSS3', 'JavaScript'].includes(l));
-  if (hasBackend && hasFrontend) return 'fullstack';
-  if (hasBackend) return 'backend';
-  return 'frontend';
-}
-
-function extractHighlights(description, categories, idx) {
-  const defaultHighlights = [
-    ['Authentication', 'Responsive', 'Modern UI'],
-    ['Clean Code', 'Best Practices', 'Optimized'],
-    ['Interactive', 'User Friendly', 'Scalable']
-  ];
-  return defaultHighlights[idx % defaultHighlights.length];
-}
-
-function normalizeGithubProject(repository, idx = 0) {
-  const rawTechnologies = [repository.language, ...(repository.topics || [])].filter(Boolean);
-  const allTech = [...new Set(rawTechnologies
-    .map(tech => technologyAliases[tech.toLowerCase()] || (tech === 'js' ? 'JavaScript' : tech))
-  )].slice(0, 8);
-
-  const categories = categorizeTech(allTech);
-  const expertise = determineExpertise(categories, repository.name || '');
-
-  return {
-    title: repository.name.replace(/[-_]/g, ' '),
-    description: repository.description || 'A project built and maintained on GitHub.',
-    expertise,
-    ...categories,
-    tech: allTech,
-    stars: Number(repository.stargazers_count || 0),
-    liveLink: repository.homepage || repository.html_url,
-    sourceLink: repository.html_url,
-    gradient: gradients[idx % gradients.length],
-    highlights: extractHighlights(repository.description, categories, idx)
-  };
 }
 
 export default function Home() {
   const [index, setIndex] = useState(0);
   const [display, setDisplay] = useState('');
   const [typing, setTyping] = useState(true);
-  const [selectedProjects, setSelectedProjects] = useState(fallbackProjects);
   const [contactResult, setContactResult] = useState('');
+  const {
+    projects: allGithubProjects,
+    featuredProjects,
+    syncedAt,
+    nextSyncAt,
+    isSyncing,
+    syncError,
+    syncNotice,
+    forceSync
+  } = useGithubSync();
+  const selectedProjects = featuredProjects.length > 0 ? featuredProjects : fallbackProjects;
+  const liveProjectsCount = useMemo(
+    () => allGithubProjects.filter(p => p.isLive || (p.live && p.live !== '#')).length,
+    [allGithubProjects]
+  );
+  const formattedSyncedAt = useMemo(() => formatSyncTime(syncedAt), [syncedAt]);
+  const formattedNextSyncAt = useMemo(() => formatSyncTime(nextSyncAt), [nextSyncAt]);
 
   const handleContactSubmit = async (event) => {
     event.preventDefault();
@@ -207,51 +131,6 @@ export default function Home() {
       setContactResult("Error submitting form. Please try again.");
     }
   };
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadSelectedProjects() {
-      try {
-        const response = await fetch(
-          '/api/github-projects',
-          { signal: controller.signal }
-        );
-
-        if (!response.ok) {
-          throw new Error(`GitHub request failed with ${response.status}`);
-        }
-
-        const data = await response.json();
-        const projects = data?.projects;
-        if (Array.isArray(projects) && projects.length > 0) {
-          const importedProjects = projects
-            .map((p, i) => normalizeGithubProject(p, i))
-            .map(p => ({
-              ...p,
-              expertise: determineExpertise(
-                { frameworks: p.frameworks, databases: p.databases, languages: p.languages },
-                p.title || ''
-              )
-            }))
-            .sort((a, b) => (b.stars || 0) - (a.stars || 0))
-            .slice(0, 6);
-
-          if (importedProjects.length > 0) {
-            setSelectedProjects(importedProjects);
-          }
-        }
-      } catch (error) {
-        if (error.name !== 'AbortError') {
-          setSelectedProjects(fallbackProjects);
-        }
-      }
-    }
-
-    loadSelectedProjects();
-
-    return () => controller.abort();
-  }, []);
 
   // Typing effect logic
   useEffect(() => {
@@ -315,7 +194,7 @@ export default function Home() {
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-6 sm:mt-8 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800 w-full max-w-lg">
               <div className="text-center lg:text-left">
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">5+</div>
+                <div className="text-2xl font-bold text-slate-900 dark:text-white">{liveProjectsCount > 0 ? `${liveProjectsCount}+` : '5+'}</div>
                 <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Live Projects</div>
               </div>
               <div className="text-center lg:text-left">
@@ -354,11 +233,53 @@ export default function Home() {
           <p className="mt-4 text-slate-600 dark:text-slate-400">
             A showcase of my recent work with technology stack and expertise details.
           </p>
+          <div className="mt-4 flex justify-center">
+            <div
+              className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md px-3.5 py-1.5 text-xs text-slate-600 dark:text-slate-400 shadow-xs"
+              title={formattedNextSyncAt ? `Next automatic GitHub sync: ${formattedNextSyncAt}` : 'Auto-syncs with GitHub every 24 hours'}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isSyncing
+                    ? 'bg-blue-500 animate-pulse'
+                    : syncError
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+              />
+              <span>
+                {isSyncing
+                  ? 'Syncing GitHub...'
+                  : syncNotice
+                  ? syncNotice
+                  : syncError
+                  ? 'Sync failed · showing saved projects'
+                  : formattedSyncedAt
+                  ? `Synced ${formattedSyncedAt} · Auto-sync every 24h`
+                  : 'Auto-syncs with GitHub every 24h'}
+              </span>
+              <button
+                type="button"
+                onClick={forceSync}
+                disabled={isSyncing}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer disabled:opacity-50"
+                title="Sync latest GitHub projects now"
+              >
+                <span className={isSyncing ? 'inline-block animate-spin' : ''}>↻</span>
+                <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
           {selectedProjects.map((project, idx) => {
             const exp = expertiseMap[project.expertise] || expertiseMap.frontend;
+            const hasLive = Boolean(
+              project.liveLink &&
+              project.liveLink !== '#' &&
+              (!project.sourceLink || project.liveLink !== project.sourceLink)
+            );
             return (
               <article 
                 key={project.sourceLink || project.title || idx}
@@ -406,10 +327,24 @@ export default function Home() {
                     <div className="relative">
                       <div className="absolute inset-0 rounded-3xl bg-blue-500/10 blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
                       <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-white/60 dark:bg-slate-800/50 border border-white/70 dark:border-slate-700/50 backdrop-blur-md shadow-lg shadow-slate-900/5 group-hover:scale-110 transition-transform duration-500">
-                        <span className="text-3xl drop-shadow-sm">💻</span>
+                        <span className="text-3xl drop-shadow-sm">{hasLive ? '🚀' : '💻'}</span>
                       </div>
                     </div>
                   </div>
+
+                  {/* Live Deployment indicator on visual box */}
+                  {hasLive && (
+                    <a
+                      href={project.liveLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="absolute bottom-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-500 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm transition-colors"
+                      title={`Open live demo for ${project.title}`}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
+                      LIVE DEMO
+                    </a>
+                  )}
 
                   {/* Bottom subtle shine line */}
                   <div className="absolute bottom-0 left-4 right-4 h-px bg-linear-to-r from-transparent via-blue-400/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -556,14 +491,15 @@ export default function Home() {
                 </div>
                 
                 {/* Actions - Elegant divider with anchored bottom */}
-                <div className="relative z-10 mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-800/70 flex items-center gap-4">
-                  {project.liveLink && project.liveLink !== '#' && project.sourceLink && project.liveLink !== project.sourceLink && (
+                <div className="relative z-10 mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-800/70 flex items-center gap-3">
+                  {hasLive && (
                     <a 
-                      className="group/link inline-flex items-center gap-1 text-[13px] font-bold text-blue-600 dark:text-blue-400 transition-all duration-200 hover:text-blue-700 dark:hover:text-blue-300 hover:gap-1.5" 
+                      className="group/link inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-3 py-1 text-[12px] font-bold text-blue-600 dark:text-blue-400 transition-all duration-200 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-500 dark:hover:text-white hover:border-blue-600 dark:hover:border-blue-500" 
                       href={project.liveLink} 
                       target="_blank" 
                       rel="noreferrer"
                     >
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 group-hover/link:bg-white"></span>
                       Live Demo
                       <span className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5">↗</span>
                     </a>
@@ -574,13 +510,23 @@ export default function Home() {
                     target="_blank" 
                     rel="noreferrer"
                   >
-                    {project.sourceLink && project.liveLink && project.liveLink !== project.sourceLink ? 'Source' : 'GitHub'}
+                    {hasLive ? 'Source' : 'GitHub'}
                     <span className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5">↗</span>
                   </a>
                 </div>
               </article>
             );
           })}
+        </div>
+
+        <div className="mt-10 flex justify-center">
+          <Link
+            to="/projects"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-6 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200 shadow-xs transition-all hover:scale-105 hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-400"
+          >
+            View All {allGithubProjects.length} Projects
+            <span>→</span>
+          </Link>
         </div>
       </section>
 

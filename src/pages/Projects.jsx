@@ -1,7 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { githubProjectsData } from '../data/githubProjectsData';
-
-const githubUsername = 'anikroy4';
+import { useGithubSync } from '../hooks/useGithubSync';
 
 // Curated concise GitHub project categories derived directly from Anik Roy's repositories (github.com/anikroy4)
 // Focused on real project domains without cluttering the UI with dozens of raw technology tags
@@ -24,11 +22,36 @@ const expertiseMap = {
   learning: { label: 'CS & Algorithms', icon: '📐', color: 'from-blue-600 to-indigo-600' }
 };
 
+function formatSyncTimestamp(timestamp) {
+  if (!timestamp) return null;
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    }).format(new Date(timestamp));
+  } catch {
+    return null;
+  }
+}
+
 export default function Projects() {
-  const [githubProjects, setGithubProjects] = useState(githubProjectsData);
+  const {
+    projects: githubProjects,
+    syncedAt,
+    nextSyncAt,
+    isSyncing,
+    syncError,
+    syncNotice,
+    forceSync
+  } = useGithubSync();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
+
+  const formattedSyncedAt = useMemo(() => formatSyncTimestamp(syncedAt), [syncedAt]);
+  const formattedNextSyncAt = useMemo(() => formatSyncTimestamp(nextSyncAt), [nextSyncAt]);
 
   // Keyboard shortcut: Press "/" to focus search bar, "Escape" to blur
   useEffect(() => {
@@ -46,57 +69,6 @@ export default function Projects() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Fetch real-time live GitHub stars and updates from anikroy4
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadGithubProjects() {
-      try {
-        const response = await fetch(
-          `https://api.github.com/users/${githubUsername}/repos?sort=updated&per_page=100`,
-          { signal: controller.signal }
-        );
-
-        if (!response.ok) return;
-
-        const repositories = await response.json();
-        if (!Array.isArray(repositories)) return;
-
-        const projectsByName = new Map(githubProjectsData.map(p => [p.title.toLowerCase(), p]));
-
-        repositories
-          .filter(repo => !repo.fork && repo.name !== 'anikroy4')
-          .forEach(repo => {
-            const key = repo.name.toLowerCase();
-            const existing = projectsByName.get(key);
-
-            if (existing) {
-              const isLive = Boolean(repo.homepage && repo.homepage.startsWith('http')) || existing.isLive;
-              projectsByName.set(key, {
-                ...existing,
-                stars: Number(repo.stargazers_count || existing.stars || 0),
-                updatedAt: repo.updated_at || existing.updatedAt,
-                live: (repo.homepage && repo.homepage.startsWith('http')) ? repo.homepage : existing.live,
-                code: repo.html_url || existing.code,
-                isLive
-              });
-            }
-          });
-
-        setGithubProjects([...projectsByName.values()].sort((a, b) => {
-          if (b.isLive !== a.isLive) return b.isLive ? 1 : -1;
-          if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
-          return a.title.localeCompare(b.title);
-        }));
-      } catch {
-        // Keep analyzed repository data intact
-      }
-    }
-
-    loadGithubProjects();
-    return () => controller.abort();
   }, []);
 
   // Compute category pills with exact counts matching GitHub repositories
@@ -249,7 +221,7 @@ export default function Projects() {
             })}
           </div>
 
-          {/* Result Counter matching screenshot left alignment */}
+          {/* Result Counter & 24-Hour GitHub Sync Status */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-mono">
             <p>
               Showing {filteredProjects.length} of {githubProjects.length} projects
@@ -259,19 +231,56 @@ export default function Projects() {
                 </span>
               )}
             </p>
-            {(searchQuery || selectedCategory !== 'All') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('All');
-                }}
-                className="font-sans text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1"
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                className="inline-flex flex-wrap items-center gap-2 font-sans text-[11px] sm:text-xs text-slate-500 dark:text-slate-400"
+                title={formattedNextSyncAt ? `Next automatic GitHub sync: ${formattedNextSyncAt}` : 'Auto-syncs with GitHub every 24 hours'}
               >
-                <span>Reset filters</span>
-                <span>✕</span>
-              </button>
-            )}
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isSyncing
+                      ? 'bg-blue-500 animate-pulse'
+                      : syncError
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                  }`}
+                />
+                <span>
+                  {isSyncing
+                    ? 'Syncing GitHub...'
+                    : syncNotice
+                    ? syncNotice
+                    : syncError
+                    ? 'Sync failed · using saved data'
+                    : formattedSyncedAt
+                    ? `GitHub synced ${formattedSyncedAt} · every 24h`
+                    : 'Auto-syncs every 24h'}
+                </span>
+                <button
+                  type="button"
+                  onClick={forceSync}
+                  disabled={isSyncing}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer disabled:opacity-50"
+                  title="Sync latest GitHub repositories now"
+                >
+                  <span className={isSyncing ? 'inline-block animate-spin' : ''}>↻</span>
+                  <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+                </button>
+              </div>
+              {(searchQuery || selectedCategory !== 'All') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('All');
+                  }}
+                  className="font-sans text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1"
+                >
+                  <span>Reset filters</span>
+                  <span>✕</span>
+                </button>
+              )}
+            </div>
           </div>
 
         </div>
