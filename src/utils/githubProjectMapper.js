@@ -422,7 +422,7 @@ export function toFeaturedHomeProjects(projects = [], limit = 6) {
   return ranked.slice(0, limit).map((project, idx) => {
     const hasLive = Boolean(project.live && project.live !== '#');
     return {
-      title: (project.title || '').replace(/[-_]/g, ' '),
+      title: (project.title || '').replace(/[-_]+/g, ' ').trim(),
       description: project.desc || project.description || 'A project built and maintained on GitHub.',
       expertise: project.expertise || 'frontend',
       languages: project.languages || [],

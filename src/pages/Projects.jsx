@@ -388,7 +388,7 @@ export default function Projects() {
                   {/* Content - Equal height layout */}
                   <div className="relative z-10 flex-1 flex flex-col min-h-0">
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug tracking-tight transition-all duration-300 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-linear-to-r group-hover:from-blue-600 group-hover:to-indigo-600 dark:group-hover:from-blue-400 dark:group-hover:to-indigo-400 line-clamp-1" title={p.title}>
-                      {p.title.replace(/[-_]/g, ' ')}
+                      {p.title.replace(/[-_]+/g, ' ').trim()}
                     </h3>
                     <p className="mt-2.5 text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3 min-h-18">
                       {p.desc}

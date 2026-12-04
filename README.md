@@ -12,7 +12,7 @@ A high-performance, responsive personal portfolio and showcase built with **Reac
 
 ## 🌟 Live Demo & Preview
 
-- **Live URL:** [https://anikroy.vercel.app](https://github.com/anikroy4) *(or your deployed Vercel domain)*
+- **Live URL:** [https://anikroydev.vercel.app](https://anikroydev.vercel.app)
 - **GitHub Profile:** [@anikroy4](https://github.com/anikroy4)
 - **LinkedIn:** [Anik Roy](https://www.linkedin.com/in/anik-roy-bd/)
 
@@ -119,8 +119,8 @@ Ensure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/anikroy4/Portfolio.git
-cd Portfolio
+git clone https://github.com/anikroy4/Portfolio_-Confirm_Anik.git
+cd Portfolio_-Confirm_Anik
 ```
 
 ### 2. Install Dependencies
