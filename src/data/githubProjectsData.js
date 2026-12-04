@@ -4,7 +4,7 @@
 export const githubSyncMeta = {
   "username": "anikroy4",
   "syncIntervalHours": 24,
-  "lastSyncedAt": "2026-12-04T10:12:25.707Z"
+  "lastSyncedAt": "2026-12-04T10:45:24.412Z"
 };
 
 export const projectCategories = [
@@ -52,35 +52,6 @@ export const projectCategories = [
 
 export const githubProjectsData = [
   {
-    "title": "ALAP-SOCIALMEIDA",
-    "desc": "Open-source JavaScript project built and maintained on GitHub.",
-    "category": "Full-Stack",
-    "expertise": "fullstack",
-    "tech": [
-      "JavaScript"
-    ],
-    "stars": 1,
-    "live": "#",
-    "code": "https://github.com/anikroy4/ALAP-SOCIALMEIDA",
-    "highlights": [
-      "Full-Stack Architecture",
-      "REST API",
-      "JavaScript"
-    ],
-    "languages": [
-      "JavaScript"
-    ],
-    "frameworks": [],
-    "libraries": [],
-    "databases": [],
-    "css": [],
-    "isLive": false,
-    "isNew": true,
-    "createdAt": "2026-12-04T09:31:41Z",
-    "updatedAt": "2026-12-04T09:58:25Z",
-    "pushedAt": "2026-12-04T09:58:25Z"
-  },
-  {
     "title": "Portfolio_-Confirm_Anik",
     "desc": "Personal developer portfolio platform showcasing projects, tech stack, and interactive contact workflows.",
     "category": "React & Web Apps",
@@ -111,8 +82,8 @@ export const githubProjectsData = [
       "Tailwind CSS"
     ],
     "isLive": true,
-    "updatedAt": "2026-12-04T06:59:52Z",
-    "pushedAt": "2026-12-04T06:59:52Z",
+    "updatedAt": "2026-12-04T10:44:10Z",
+    "pushedAt": "2026-12-04T10:44:10Z",
     "isNew": false,
     "createdAt": "2026-06-16T16:12:30Z"
   },

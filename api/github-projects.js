@@ -1,4 +1,4 @@
-/* global process */
+os/* global process */
 
 const GITHUB_USERNAME = process.env.GITHUB_USERNAME || 'anikroy4';
 const SYNC_INTERVAL_SECONDS = 24 * 60 * 60; // 24 hours
