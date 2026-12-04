@@ -7,12 +7,14 @@ import {
   extractSkillsFromProjects
 } from '../utils/githubProjectMapper.js';
 
-export const GITHUB_SYNC_CACHE_KEY = 'portfolio_github_sync_v1';
-const CACHE_VERSION = 1;
+export const GITHUB_SYNC_CACHE_KEY = 'portfolio_github_sync_v2';
+const LEGACY_CACHE_KEYS = ['portfolio_github_sync_v1'];
+const CACHE_VERSION = 2;
 const MAX_GITHUB_PAGES = 5;
 
 const listeners = new Set();
 let inFlightSync = null;
+let inFlightIsForce = false;
 
 export function isGithubSyncDue(syncedAt, now = Date.now()) {
   if (!syncedAt || !Number.isFinite(syncedAt)) return true;
@@ -58,20 +60,29 @@ function writeGithubSyncCache(repositories, syncedAt) {
   };
 
   try {
+    LEGACY_CACHE_KEYS.forEach(oldKey => window.localStorage.removeItem(oldKey));
     window.localStorage.setItem(GITHUB_SYNC_CACHE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private-browsing errors
   }
 }
 
-function buildSnapshot({ repositories = [], syncedAt = null, source = 'static' }) {
-  const projects = mergeRepositoriesWithCurated(repositories, githubProjectsData, GITHUB_USERNAME);
+function buildSnapshot({ repositories = null, syncedAt = null, source = 'static' }) {
+  const effectiveSyncedAt = Number.isFinite(syncedAt) ? syncedAt : null;
+  const staticSyncedAt = githubSyncMeta?.lastSyncedAt ? Date.parse(githubSyncMeta.lastSyncedAt) : null;
+  const referenceTimeMs = effectiveSyncedAt || (Number.isFinite(staticSyncedAt) ? staticSyncedAt : null);
+
+  const projects = mergeRepositoriesWithCurated(
+    repositories,
+    githubProjectsData,
+    GITHUB_USERNAME,
+    referenceTimeMs
+  );
   const featuredProjects = toFeaturedHomeProjects(projects, 6);
   const skills = extractSkillsFromProjects(repositories, projects);
-  const effectiveSyncedAt = Number.isFinite(syncedAt) ? syncedAt : null;
 
   return {
-    repositories,
+    repositories: Array.isArray(repositories) ? repositories : [],
     projects,
     featuredProjects,
     skills,
@@ -94,7 +105,7 @@ export function getInitialGithubSnapshot() {
 
   const staticSyncedAt = githubSyncMeta?.lastSyncedAt ? Date.parse(githubSyncMeta.lastSyncedAt) : null;
   return buildSnapshot({
-    repositories: [],
+    repositories: null,
     syncedAt: Number.isFinite(staticSyncedAt) ? staticSyncedAt : null,
     source: 'static'
   });
@@ -161,6 +172,8 @@ function normalizeDirectRepos(allRepos) {
         repo &&
         !repo.fork &&
         !repo.private &&
+        !repo.disabled &&
+        (!repo.visibility || repo.visibility === 'public') &&
         repo.name?.toLowerCase() !== GITHUB_USERNAME.toLowerCase()
     )
     .map(repo => ({
@@ -179,13 +192,14 @@ function normalizeDirectRepos(allRepos) {
     }));
 }
 
-async function fetchDirectUsersRepos() {
+async function fetchDirectUsersRepos(forceRefresh = false) {
   const allRepos = [];
 
   for (let page = 1; page <= MAX_GITHUB_PAGES; page += 1) {
     const response = await fetch(
-      `https://api.github.com/users/${encodeURIComponent(GITHUB_USERNAME)}/repos?sort=updated&per_page=100&page=${page}`,
+      `https://api.github.com/users/${encodeURIComponent(GITHUB_USERNAME)}/repos?sort=updated&direction=desc&per_page=100&page=${page}`,
       {
+        cache: forceRefresh ? 'reload' : 'default',
         headers: {
           Accept: 'application/vnd.github+json'
         }
@@ -210,7 +224,7 @@ async function fetchDirectUsersRepos() {
   return normalizeDirectRepos(allRepos);
 }
 
-async function fetchDirectSearchRepos() {
+async function fetchDirectSearchRepos(forceRefresh = false) {
   const allRepos = [];
   const query = encodeURIComponent(`user:${GITHUB_USERNAME} fork:false`);
 
@@ -218,6 +232,7 @@ async function fetchDirectSearchRepos() {
     const response = await fetch(
       `https://api.github.com/search/repositories?q=${query}&sort=updated&order=desc&per_page=100&page=${page}`,
       {
+        cache: forceRefresh ? 'reload' : 'default',
         headers: {
           Accept: 'application/vnd.github+json'
         }
@@ -243,16 +258,16 @@ async function fetchDirectSearchRepos() {
   return normalizeDirectRepos(allRepos);
 }
 
-async function fetchDirectFromGithubApi() {
+async function fetchDirectFromGithubApi(forceRefresh = false) {
   try {
-    const repositories = await fetchDirectUsersRepos();
+    const repositories = await fetchDirectUsersRepos(forceRefresh);
     return {
       repositories,
       syncedAt: Date.now(),
       source: 'github'
     };
   } catch {
-    const repositories = await fetchDirectSearchRepos();
+    const repositories = await fetchDirectSearchRepos(forceRefresh);
     return {
       repositories,
       syncedAt: Date.now(),
@@ -265,7 +280,7 @@ async function fetchLiveRepositories(forceRefresh = false) {
   try {
     return await fetchFromPortfolioApi(forceRefresh);
   } catch {
-    return await fetchDirectFromGithubApi();
+    return await fetchDirectFromGithubApi(forceRefresh);
   }
 }
 
@@ -280,7 +295,7 @@ export async function syncGithubData({ force = false } = {}) {
     });
   }
 
-  if (inFlightSync && !force) {
+  if (inFlightSync && (!force || inFlightIsForce)) {
     return inFlightSync;
   }
 
@@ -299,12 +314,14 @@ export async function syncGithubData({ force = false } = {}) {
   })();
 
   inFlightSync = syncTask;
+  inFlightIsForce = force;
 
   try {
     return await syncTask;
   } finally {
     if (inFlightSync === syncTask) {
       inFlightSync = null;
+      inFlightIsForce = false;
     }
   }
 }

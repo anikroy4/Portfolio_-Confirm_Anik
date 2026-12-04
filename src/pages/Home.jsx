@@ -14,7 +14,7 @@ const expertiseMap = {
 
 const fallbackProjects = [
   {
-    title: 'NOVACRAFT Ecommarce',
+    title: 'NOVACART Ecommarce',
     description: 'Full-stack e-commerce platform built with modern JavaScript, responsive storefront UI, and live Vercel deployment.',
     expertise: 'fullstack',
     languages: ['JavaScript'],
@@ -26,7 +26,7 @@ const fallbackProjects = [
     stars: 1,
     isLive: true,
     liveLink: 'https://novacraftecommarcebd.vercel.app/',
-    sourceLink: 'https://github.com/anikroy4/NOVACRAFT-Ecommarce',
+    sourceLink: 'https://github.com/anikroy4/NOVACART-Ecommarce',
     gradient: 'from-blue-600 via-indigo-600 to-purple-600',
     highlights: ['Live on Vercel', 'Full-Stack Architecture', 'E-Commerce']
   },
@@ -332,18 +332,27 @@ export default function Home() {
                     </div>
                   </div>
 
-                  {/* Live Deployment indicator on visual box */}
-                  {hasLive && (
-                    <a
-                      href={project.liveLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="absolute bottom-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-500 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm transition-colors"
-                      title={`Open live demo for ${project.title}`}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-                      LIVE DEMO
-                    </a>
+                  {/* Live Deployment & New indicators on visual box */}
+                  {(hasLive || project.isNew) && (
+                    <div className="absolute bottom-2.5 left-3 z-10 flex items-center gap-1.5">
+                      {project.isNew && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/95 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm tracking-wide">
+                          NEW
+                        </span>
+                      )}
+                      {hasLive && (
+                        <a
+                          href={project.liveLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-500 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm transition-colors"
+                          title={`Open live demo for ${project.title}`}
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
+                          LIVE DEMO
+                        </a>
+                      )}
+                    </div>
                   )}
 
                   {/* Bottom subtle shine line */}

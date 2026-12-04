@@ -41,18 +41,51 @@ function filterValidRepos(repositories, username) {
       repository.name &&
       !repository.fork &&
       !repository.private &&
+      !repository.disabled &&
+      (!repository.visibility || repository.visibility === 'public') &&
       repository.name.toLowerCase() !== username.toLowerCase()
   );
 }
 
+async function fetchSinglePublicRepo(username, repoName, headers) {
+  const response = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}`,
+    {
+      headers: { ...headers, 'Cache-Control': 'no-cache' },
+      cache: 'no-store'
+    }
+  );
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const repo = await response.json();
+  if (
+    !repo ||
+    repo.private ||
+    repo.fork ||
+    repo.disabled ||
+    (repo.visibility && repo.visibility !== 'public')
+  ) {
+    return null;
+  }
+
+  return normalizeRepoRecord(repo);
+}
+
 // Tier 1: Primary GitHub REST Users Repos API (5,000 req/hr with GITHUB_TOKEN, 60/hr without)
-async function fetchViaUsersApi(username, headers) {
+async function fetchViaUsersApi(username, headers, forceRefresh = false) {
   const allRepos = [];
+  const requestHeaders = forceRefresh
+    ? { ...headers, 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+    : headers;
 
   for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const cacheBuster = forceRefresh ? `&_t=${Date.now()}` : '';
     const githubResponse = await fetch(
-      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100&page=${page}`,
-      { headers }
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&direction=desc&per_page=100&page=${page}${cacheBuster}`,
+      { headers: requestHeaders, cache: 'no-store' }
     );
 
     if (!githubResponse.ok) {
@@ -76,14 +109,17 @@ async function fetchViaUsersApi(username, headers) {
 }
 
 // Tier 2: GitHub Search API (separate rate-limit quota: 10 req/min, returns full repo JSON including homepage & topics)
-async function fetchViaSearchApi(username, headers) {
+async function fetchViaSearchApi(username, headers, forceRefresh = false) {
   const allRepos = [];
+  const requestHeaders = forceRefresh
+    ? { ...headers, 'Cache-Control': 'no-cache' }
+    : headers;
 
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const query = encodeURIComponent(`user:${username} fork:false`);
     const searchResponse = await fetch(
       `https://api.github.com/search/repositories?q=${query}&sort=updated&order=desc&per_page=100&page=${page}`,
-      { headers }
+      { headers: requestHeaders, cache: 'no-store' }
     );
 
     if (!searchResponse.ok) {
@@ -162,13 +198,14 @@ function parseRepositoriesFromProfileHtml(html, username) {
 }
 
 // Tier 3: Public GitHub profile HTML fallback (unaffected by api.github.com REST rate limits)
-async function fetchViaPublicProfileHtml(username) {
+async function fetchViaPublicProfileHtml(username, maxPages = MAX_PAGES) {
   const allRepos = [];
   const seenNames = new Set();
   let nextUrl = `https://github.com/${encodeURIComponent(username)}?tab=repositories&type=source`;
 
-  for (let page = 1; page <= MAX_PAGES && nextUrl; page += 1) {
+  for (let page = 1; page <= maxPages && nextUrl; page += 1) {
     const response = await fetch(nextUrl, {
+      cache: 'no-store',
       headers: {
         Accept: 'text/html',
         'User-Agent': 'Mozilla/5.0 (compatible; PortfolioGitHubSync/1.0)'
@@ -182,6 +219,10 @@ async function fetchViaPublicProfileHtml(username) {
     }
 
     const html = await response.text();
+    if (!html.includes('user-repositories-list')) {
+      throw new Error('Invalid GitHub profile repositories HTML');
+    }
+
     const parsed = parseRepositoriesFromProfileHtml(html, username);
 
     for (const repo of parsed) {
@@ -205,37 +246,98 @@ async function fetchViaPublicProfileHtml(username) {
     }
   }
 
-  if (allRepos.length === 0) {
-    throw new Error('Could not parse repositories from GitHub profile page');
-  }
-
   return allRepos;
 }
 
-export async function fetchGitHubRepositoriesWithFallback(username = GITHUB_USERNAME) {
+async function reconcileWithPublicHtml(apiRepos, htmlRepos, username, headers) {
+  const apiByName = new Map(
+    apiRepos.map(repo => [repo.name.toLowerCase(), repo])
+  );
+
+  const reconciled = await Promise.all(
+    htmlRepos.map(async htmlRepo => {
+      const apiRepo = apiByName.get(htmlRepo.name.toLowerCase());
+      if (apiRepo) {
+        return {
+          ...apiRepo,
+          stargazers_count: Math.max(apiRepo.stargazers_count, htmlRepo.stargazers_count),
+          updated_at: htmlRepo.updated_at || apiRepo.updated_at
+        };
+      }
+
+      // Repo is public on GitHub profile HTML (e.g. newly created or switched Private -> Public)
+      // even if list API caches haven't refreshed yet; try single-repo lookup for full metadata.
+      const singleRepo = await fetchSinglePublicRepo(username, htmlRepo.name, headers).catch(() => null);
+      return singleRepo || htmlRepo;
+    })
+  );
+
+  return reconciled;
+}
+
+export async function fetchGitHubRepositoriesWithFallback(
+  username = GITHUB_USERNAME,
+  { forceRefresh = false } = {}
+) {
   const headers = buildGitHubHeaders();
   const errors = [];
 
   try {
-    const projects = await fetchViaUsersApi(username, headers);
+    if (forceRefresh) {
+      const [usersResult, htmlResult] = await Promise.allSettled([
+        fetchViaUsersApi(username, headers, true),
+        fetchViaPublicProfileHtml(username, MAX_PAGES)
+      ]);
+
+      if (usersResult.status === 'fulfilled' && htmlResult.status === 'fulfilled') {
+        const projects = await reconcileWithPublicHtml(
+          usersResult.value,
+          htmlResult.value,
+          username,
+          headers
+        );
+        return { projects, provider: 'github-users+web' };
+      }
+
+      if (usersResult.status === 'fulfilled') {
+        return { projects: usersResult.value, provider: 'github-users-api' };
+      }
+
+      throw usersResult.reason;
+    }
+
+    const projects = await fetchViaUsersApi(username, headers, false);
     return { projects, provider: 'github-users-api' };
   } catch (err) {
     errors.push(`users-api: ${err.message}`);
   }
 
-  try {
-    const projects = await fetchViaSearchApi(username, headers);
-    return { projects, provider: 'github-search-api' };
-  } catch (err) {
-    errors.push(`search-api: ${err.message}`);
+  // Hybrid Tier 2 + Tier 3: Profile HTML has 0s lag for public/private/new/renamed/deleted repos,
+  // while Search API / single-repo API supplies full metadata (homepage, topics, created_at, pushed_at).
+  const [searchResult, htmlResult] = await Promise.allSettled([
+    fetchViaSearchApi(username, headers, forceRefresh),
+    fetchViaPublicProfileHtml(username, MAX_PAGES)
+  ]);
+
+  if (searchResult.status === 'fulfilled' && htmlResult.status === 'fulfilled') {
+    const projects = await reconcileWithPublicHtml(
+      searchResult.value,
+      htmlResult.value,
+      username,
+      headers
+    );
+    return { projects, provider: 'github-search+web' };
   }
 
-  try {
-    const projects = await fetchViaPublicProfileHtml(username);
-    return { projects, provider: 'github-web-fallback' };
-  } catch (err) {
-    errors.push(`web-fallback: ${err.message}`);
+  if (searchResult.status === 'fulfilled') {
+    return { projects: searchResult.value, provider: 'github-search-api' };
   }
+  errors.push(`search-api: ${searchResult.reason?.message || 'failed'}`);
+
+  if (htmlResult.status === 'fulfilled') {
+    return { projects: htmlResult.value, provider: 'github-web-fallback' };
+  }
+  errors.push(`web-fallback: ${htmlResult.reason?.message || 'failed'}`);
 
   const combined = new Error(`All GitHub sync sources failed (${errors.join('; ')})`);
   combined.status = 502;
@@ -253,12 +355,14 @@ export default async function handler(request, response) {
   const forceRefresh = refreshParam === '1' || refreshParam === 'true';
 
   try {
-    const { projects, provider } = await fetchGitHubRepositoriesWithFallback(GITHUB_USERNAME);
+    const { projects, provider } = await fetchGitHubRepositoriesWithFallback(GITHUB_USERNAME, {
+      forceRefresh
+    });
     const syncedAtMs = Date.now();
     const nextSyncAtMs = syncedAtMs + SYNC_INTERVAL_SECONDS * 1000;
 
     if (forceRefresh) {
-      response.setHeader('Cache-Control', 'no-store, max-age=0');
+      response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     } else {
       // Cache on Vercel Edge CDN for 24 hours (86400s)
       response.setHeader(

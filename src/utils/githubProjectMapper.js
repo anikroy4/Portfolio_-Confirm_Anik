@@ -1,6 +1,7 @@
 export const GITHUB_USERNAME = 'anikroy4';
 export const GITHUB_SYNC_INTERVAL_HOURS = 24;
 export const GITHUB_SYNC_INTERVAL_MS = GITHUB_SYNC_INTERVAL_HOURS * 60 * 60 * 1000;
+export const NEW_REPO_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const techCategories = {
   languages: ['JavaScript', 'TypeScript', 'Python', 'HTML', 'HTML5', 'CSS', 'CSS3', 'Java', 'C', 'C++', 'PHP', 'Assembly', 'Jupyter Notebook'],
@@ -135,9 +136,14 @@ const fullstackTitleKeywords = [
   'full-stack',
   'full_stack',
   'mern',
+  'social',
   'social_media',
   'socialmedia',
   'social-media',
+  'socialmeida',
+  'chat',
+  'novacart',
+  'novacraft',
   'elderlycare',
   'caregiver',
   'carely',
@@ -304,7 +310,35 @@ function buildHighlights(repo, category, isLive) {
   return [...new Set(highlights)].slice(0, 3);
 }
 
-export function buildProjectFromRepository(repo) {
+export function getProjectActivityTimestamp(project) {
+  return Math.max(
+    Date.parse(project?.pushedAt || '') || 0,
+    Date.parse(project?.createdAt || '') || 0,
+    Date.parse(project?.updatedAt || '') || 0
+  );
+}
+
+function isWithinNewWindow(createdAt, updatedAt, referenceTimeMs) {
+  if (!referenceTimeMs || !Number.isFinite(referenceTimeMs)) return false;
+
+  if (createdAt) {
+    const createdMs = Date.parse(createdAt);
+    if (Number.isFinite(createdMs)) {
+      return referenceTimeMs - createdMs <= NEW_REPO_WINDOW_MS;
+    }
+  }
+
+  if (updatedAt) {
+    const updatedMs = Date.parse(updatedAt);
+    if (Number.isFinite(updatedMs)) {
+      return referenceTimeMs - updatedMs <= 7 * 24 * 60 * 60 * 1000;
+    }
+  }
+
+  return false;
+}
+
+export function buildProjectFromRepository(repo, referenceTimeMs = null) {
   const rawTechnologies = [repo.language, ...(repo.topics || [])].filter(Boolean);
   const normalizedTech = [...new Set(rawTechnologies.map(normalizeTechName).filter(Boolean))];
   const categories = categorizeTech(normalizedTech);
@@ -339,41 +373,102 @@ export function buildProjectFromRepository(repo) {
     databases: categories.databases,
     css: categories.css,
     isLive,
+    isNew: isWithinNewWindow(repo.created_at, repo.updated_at, referenceTimeMs),
+    createdAt: repo.created_at || null,
     updatedAt: repo.updated_at || null,
     pushedAt: repo.pushed_at || null
   };
 }
 
-export function sortProjects(projects) {
+export function sortProjects(projects, sortBy = 'latest') {
   return [...projects].sort((a, b) => {
-    if (Boolean(b.isLive) !== Boolean(a.isLive)) return b.isLive ? 1 : -1;
+    if (sortBy === 'name') {
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    if (sortBy === 'stars') {
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      const bLive = Boolean(b.isLive || (b.live && b.live !== '#'));
+      const aLive = Boolean(a.isLive || (a.live && a.live !== '#'));
+      if (bLive !== aLive) return bLive ? 1 : -1;
+      const timeDiff = getProjectActivityTimestamp(b) - getProjectActivityTimestamp(a);
+      if (timeDiff !== 0) return timeDiff;
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    if (sortBy === 'live') {
+      const bLive = Boolean(b.isLive || (b.live && b.live !== '#'));
+      const aLive = Boolean(a.isLive || (a.live && a.live !== '#'));
+      if (bLive !== aLive) return bLive ? 1 : -1;
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      const timeDiff = getProjectActivityTimestamp(b) - getProjectActivityTimestamp(a);
+      if (timeDiff !== 0) return timeDiff;
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    // Default: 'latest' - newest pushed/created/updated repositories surface first
+    const timeDiff = getProjectActivityTimestamp(b) - getProjectActivityTimestamp(a);
+    if (timeDiff !== 0) return timeDiff;
     if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+    const bLive = Boolean(b.isLive || (b.live && b.live !== '#'));
+    const aLive = Boolean(a.isLive || (a.live && a.live !== '#'));
+    if (bLive !== aLive) return bLive ? 1 : -1;
     return (a.title || '').localeCompare(b.title || '');
   });
 }
 
-export function mergeRepositoriesWithCurated(repositories = [], curatedProjects = [], username = GITHUB_USERNAME) {
-  const projectsByName = new Map(
-    curatedProjects.map(project => [project.title.toLowerCase(), { ...project }])
+function isPublicNonForkRepo(repo, username = GITHUB_USERNAME) {
+  return Boolean(
+    repo &&
+    repo.name &&
+    !repo.fork &&
+    !repo.private &&
+    !repo.disabled &&
+    (!repo.visibility || repo.visibility === 'public') &&
+    repo.name.toLowerCase() !== username.toLowerCase()
   );
+}
+
+export function mergeRepositoriesWithCurated(
+  repositories = null,
+  curatedProjects = [],
+  username = GITHUB_USERNAME,
+  referenceTimeMs = null
+) {
+  if (!Array.isArray(repositories)) {
+    const mappedCurated = curatedProjects.map(project => ({
+      ...project,
+      isNew:
+        typeof project.isNew === 'boolean'
+          ? project.isNew
+          : Boolean(
+              referenceTimeMs &&
+              project.createdAt &&
+              referenceTimeMs - Date.parse(project.createdAt) <= NEW_REPO_WINDOW_MS
+            )
+    }));
+    return sortProjects(mappedCurated, 'latest');
+  }
+
+  const curatedByName = new Map(
+    curatedProjects.map(project => [project.title.toLowerCase(), project])
+  );
+  const seenKeys = new Set();
+  const mergedProjects = [];
 
   repositories
-    .filter(
-      repo =>
-        repo &&
-        repo.name &&
-        !repo.fork &&
-        !repo.private &&
-        repo.name.toLowerCase() !== username.toLowerCase()
-    )
+    .filter(repo => isPublicNonForkRepo(repo, username))
     .forEach(repo => {
       const key = repo.name.toLowerCase();
-      const existing = projectsByName.get(key);
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+
+      const existing = curatedByName.get(key);
 
       if (existing) {
         const liveFromRepo = normalizeLiveUrl(repo.homepage);
         const live = liveFromRepo !== '#' ? liveFromRepo : existing.live || '#';
-        const isLive = live !== '#' || Boolean(existing.isLive);
+        const isLive = live !== '#';
 
         const extraTech = [repo.language, ...(repo.topics || [])]
           .filter(Boolean)
@@ -383,39 +478,65 @@ export function mergeRepositoriesWithCurated(repositories = [], curatedProjects 
         const mergedTech = [...new Set([...(existing.tech || []), ...extraTech])].slice(0, 8);
         const extraCategories = categorizeTech(extraTech);
 
-        projectsByName.set(key, {
+        const createdAt = repo.created_at || existing.createdAt || null;
+        const updatedAt = repo.updated_at || existing.updatedAt || null;
+        const pushedAt = repo.pushed_at || existing.pushedAt || null;
+        const isNew = Boolean(
+          referenceTimeMs &&
+          createdAt &&
+          Number.isFinite(Date.parse(createdAt)) &&
+          referenceTimeMs - Date.parse(createdAt) <= NEW_REPO_WINDOW_MS
+        );
+
+        mergedProjects.push({
           ...existing,
-          desc: existing.desc || repo.description?.trim() || 'A project built and maintained on GitHub.',
-          stars: Number(repo.stargazers_count ?? existing.stars ?? 0),
+          title: repo.name,
+          desc: repo.description?.trim() || existing.desc || 'A project built and maintained on GitHub.',
+          stars: Number(repo.stargazers_count ?? 0),
           live,
           code: repo.html_url || existing.code,
           isLive,
+          isNew,
           tech: mergedTech,
           languages: [...new Set([...(existing.languages || []), ...extraCategories.languages])],
           frameworks: [...new Set([...(existing.frameworks || []), ...extraCategories.frameworks])],
           libraries: [...new Set([...(existing.libraries || []), ...extraCategories.libraries])],
           databases: [...new Set([...(existing.databases || []), ...extraCategories.databases])],
           css: [...new Set([...(existing.css || []), ...extraCategories.css])],
-          updatedAt: repo.updated_at || existing.updatedAt || null,
-          pushedAt: repo.pushed_at || existing.pushedAt || null
+          createdAt,
+          updatedAt,
+          pushedAt
         });
       } else {
-        projectsByName.set(key, buildProjectFromRepository(repo));
+        const created = buildProjectFromRepository(repo, referenceTimeMs);
+        if (!repo.created_at) {
+          created.isNew = true;
+        }
+        mergedProjects.push(created);
       }
     });
 
-  return sortProjects([...projectsByName.values()]);
+  return sortProjects(mergedProjects, 'latest');
+}
+
+function getFeaturedBucket(project) {
+  if (project?.isNew) return 3;
+  const hasStars = (project?.stars || 0) > 0;
+  const hasLive = Boolean(project?.isLive || (project?.live && project.live !== '#'));
+  if (hasStars && hasLive) return 2;
+  if (hasStars || hasLive) return 1;
+  return 0;
 }
 
 export function toFeaturedHomeProjects(projects = [], limit = 6) {
   const ranked = [...projects].sort((a, b) => {
-    const bLive = Boolean(b.isLive || (b.live && b.live !== '#'));
-    const aLive = Boolean(a.isLive || (a.live && a.live !== '#'));
-    if (bLive !== aLive) return bLive ? 1 : -1;
+    const bucketDiff = getFeaturedBucket(b) - getFeaturedBucket(a);
+    if (bucketDiff !== 0) return bucketDiff;
+
+    const timeDiff = getProjectActivityTimestamp(b) - getProjectActivityTimestamp(a);
+    if (timeDiff !== 0) return timeDiff;
+
     if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
-    const bTime = b.pushedAt ? Date.parse(b.pushedAt) : 0;
-    const aTime = a.pushedAt ? Date.parse(a.pushedAt) : 0;
-    if (bTime !== aTime) return bTime - aTime;
     return (a.title || '').localeCompare(b.title || '');
   });
 
@@ -433,6 +554,7 @@ export function toFeaturedHomeProjects(projects = [], limit = 6) {
       tech: project.tech || [],
       stars: Number(project.stars || 0),
       isLive: hasLive,
+      isNew: Boolean(project.isNew),
       liveLink: hasLive ? project.live : project.code,
       sourceLink: project.code,
       gradient: cardGradients[idx % cardGradients.length],
@@ -441,12 +563,12 @@ export function toFeaturedHomeProjects(projects = [], limit = 6) {
   });
 }
 
-export function extractSkillsFromProjects(repositories = [], projects = []) {
+export function extractSkillsFromProjects(repositories = null, projects = []) {
   const rawSkills = [];
 
-  if (Array.isArray(repositories) && repositories.length > 0) {
+  if (Array.isArray(repositories)) {
     repositories
-      .filter(repo => repo && !repo.fork)
+      .filter(repo => isPublicNonForkRepo(repo))
       .forEach(repo => {
         if (repo.language) rawSkills.push(repo.language);
         if (Array.isArray(repo.topics)) rawSkills.push(...repo.topics);

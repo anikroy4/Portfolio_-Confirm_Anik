@@ -1,5 +1,13 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useGithubSync } from '../hooks/useGithubSync';
+import { sortProjects } from '../utils/githubProjectMapper';
+
+const sortOptions = [
+  { id: 'latest', label: 'Latest' },
+  { id: 'live', label: 'Live First' },
+  { id: 'stars', label: 'Most Stars' },
+  { id: 'name', label: 'A–Z' }
+];
 
 // Curated concise GitHub project categories derived directly from Anik Roy's repositories (github.com/anikroy4)
 // Focused on real project domains without cluttering the UI with dozens of raw technology tags
@@ -47,6 +55,7 @@ export default function Projects() {
     forceSync
   } = useGithubSync();
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('latest');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
 
@@ -85,7 +94,7 @@ export default function Projects() {
     const q = searchQuery.trim().toLowerCase();
     const activeCategoryObj = githubCategories.find(c => c.id === selectedCategory);
 
-    return githubProjects.filter(p => {
+    const filtered = githubProjects.filter(p => {
       // 1. Category match
       if (selectedCategory !== 'All' && activeCategoryObj) {
         if (!activeCategoryObj.match(p)) return false;
@@ -111,7 +120,9 @@ export default function Projects() {
 
       return titleMatch || descMatch || categoryMatch || expertiseMatch || techMatch;
     });
-  }, [githubProjects, selectedCategory, searchQuery]);
+
+    return sortProjects(filtered, sortBy);
+  }, [githubProjects, selectedCategory, searchQuery, sortBy]);
 
   // Handle clicking a badge inside a card to filter
   const handleBadgeClick = (techName) => {
@@ -216,6 +227,30 @@ export default function Projects() {
                   }`}>
                     {count}
                   </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sort Controls */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">
+              Sort:
+            </span>
+            {sortOptions.map(opt => {
+              const active = sortBy === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSortBy(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 hover:text-blue-600 dark:hover:text-blue-400'
+                  }`}
+                >
+                  {opt.label}
                 </button>
               );
             })}
@@ -371,13 +406,20 @@ export default function Projects() {
                       </div>
                     </div>
 
-                    {/* Live Deployment indicator on visual box */}
-                    {hasLive && (
-                      <div className="absolute bottom-2.5 left-3 z-10">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 backdrop-blur-md text-white text-[9px] font-extrabold px-2 py-0.5 shadow-sm">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-                          LIVE APP
-                        </span>
+                    {/* Live Deployment & New Indicators on visual box */}
+                    {(hasLive || p.isNew) && (
+                      <div className="absolute bottom-2.5 left-3 z-10 flex items-center gap-1.5">
+                        {p.isNew && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/95 backdrop-blur-md text-white text-[9px] font-extrabold px-2 py-0.5 shadow-sm tracking-wide">
+                            NEW
+                          </span>
+                        )}
+                        {hasLive && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 backdrop-blur-md text-white text-[9px] font-extrabold px-2 py-0.5 shadow-sm">
+                            <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
+                            LIVE APP
+                          </span>
+                        )}
                       </div>
                     )}
 
