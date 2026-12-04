@@ -16,6 +16,11 @@ export function useGithubSync() {
   const [syncNotice, setSyncNotice] = useState(null);
   const mountedRef = useRef(true);
   const noticeTimerRef = useRef(null);
+  const snapshotRef = useRef(snapshot);
+
+  useEffect(() => {
+    snapshotRef.current = snapshot;
+  }, [snapshot]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -33,6 +38,10 @@ export function useGithubSync() {
       return;
     }
 
+    const prevMap = new Map(
+      (snapshotRef.current?.projects || []).map(p => [p.title.toLowerCase(), p.title])
+    );
+
     if (mountedRef.current) {
       setIsSyncing(true);
       setSyncError(null);
@@ -46,7 +55,33 @@ export function useGithubSync() {
       if (mountedRef.current && nextSnapshot) {
         setSnapshot(nextSnapshot);
         if (force) {
-          setSyncNotice(`Synced ${nextSnapshot.projects.length} repos`);
+          const nextKeys = new Set(nextSnapshot.projects.map(p => p.title.toLowerCase()));
+          const added = nextSnapshot.projects.filter(
+            p => !prevMap.has(p.title.toLowerCase())
+          );
+          const removed = [...prevMap.entries()]
+            .filter(([k]) => !nextKeys.has(k))
+            .map(([, title]) => title);
+
+          const clean = name => name.replace(/[-_]+/g, ' ').trim();
+          const total = nextSnapshot.projects.length;
+
+          let notice;
+          if (added.length === 1 && removed.length === 0) {
+            notice = `Synced! Added "${clean(added[0].title)}" (${total} public)`;
+          } else if (removed.length === 1 && added.length === 0) {
+            notice = `Synced! Hidden "${clean(removed[0])}" (${total} public)`;
+          } else if (added.length > 0 && removed.length > 0) {
+            notice = `Synced! +${added.length} public, -${removed.length} hidden (${total} total)`;
+          } else if (added.length > 1) {
+            notice = `Synced! +${added.length} public repos (${total} total)`;
+          } else if (removed.length > 1) {
+            notice = `Synced! -${removed.length} hidden repos (${total} public)`;
+          } else {
+            notice = `Synced ${total} public repos · Up to date`;
+          }
+
+          setSyncNotice(notice);
           if (noticeTimerRef.current) {
             window.clearTimeout(noticeTimerRef.current);
           }
@@ -54,7 +89,7 @@ export function useGithubSync() {
             if (mountedRef.current) {
               setSyncNotice(null);
             }
-          }, 4000);
+          }, 6000);
         }
       }
     } catch (error) {

@@ -58,13 +58,16 @@ async function main() {
   const forceWrite = process.argv.includes('--force');
 
   console.log(`[github-sync] Fetching public repositories for "${username}"...`);
-  const { projects: repositories, provider } = await fetchGitHubRepositoriesWithFallback(username);
+  const { projects: repositories, provider } = await fetchGitHubRepositoriesWithFallback(username, {
+    forceRefresh: true
+  });
   console.log(`[github-sync] Fetched ${repositories.length} repositories via ${provider}.`);
 
   const mergedProjects = mergeRepositoriesWithCurated(
     repositories,
     githubProjectsData,
-    username
+    username,
+    Date.now()
   );
 
   const hasChanges =
