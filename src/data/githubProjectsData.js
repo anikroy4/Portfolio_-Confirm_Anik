@@ -4,7 +4,7 @@
 export const githubSyncMeta = {
   "username": "anikroy4",
   "syncIntervalHours": 24,
-  "lastSyncedAt": "2026-12-04T10:12:25.707Z"
+  "lastSyncedAt": "2026-12-05T06:57:45.352Z"
 };
 
 export const projectCategories = [
@@ -60,7 +60,7 @@ export const githubProjectsData = [
       "JavaScript"
     ],
     "stars": 1,
-    "live": "#",
+    "live": "https://alap-eight.vercel.app",
     "code": "https://github.com/anikroy4/ALAP-SOCIALMEIDA",
     "highlights": [
       "Full-Stack Architecture",
@@ -74,11 +74,11 @@ export const githubProjectsData = [
     "libraries": [],
     "databases": [],
     "css": [],
-    "isLive": false,
+    "isLive": true,
     "isNew": true,
     "createdAt": "2026-12-04T09:31:41Z",
-    "updatedAt": "2026-12-04T09:58:25Z",
-    "pushedAt": "2026-12-04T09:58:25Z"
+    "updatedAt": "2026-12-04T13:38:41Z",
+    "pushedAt": "2026-12-04T13:38:41Z"
   },
   {
     "title": "Portfolio_-Confirm_Anik",
@@ -111,8 +111,8 @@ export const githubProjectsData = [
       "Tailwind CSS"
     ],
     "isLive": true,
-    "updatedAt": "2026-12-04T06:59:52Z",
-    "pushedAt": "2026-12-04T06:59:52Z",
+    "updatedAt": "2026-12-04T10:48:36Z",
+    "pushedAt": "2026-12-04T10:48:36Z",
     "isNew": false,
     "createdAt": "2026-06-16T16:12:30Z"
   },
