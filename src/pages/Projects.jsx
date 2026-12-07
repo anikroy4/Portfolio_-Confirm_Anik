@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useGithubSync } from '../hooks/useGithubSync';
 import { sortProjects } from '../utils/githubProjectMapper';
+import ProjectPreviewMedia from '../components/ProjectPreviewMedia';
 
 const sortOptions = [
+  { id: 'featured', label: 'Featured' },
   { id: 'latest', label: 'Latest' },
   { id: 'live', label: 'Live First' },
   { id: 'stars', label: 'Most Stars' },
@@ -14,11 +16,11 @@ const sortOptions = [
 const githubCategories = [
   { id: 'All', label: 'All', match: () => true },
   { id: 'React & Web Apps', label: 'React & Web Apps', match: p => p.category === 'React & Web Apps' || (p.tech || []).includes('React') },
-  { id: 'Full-Stack', label: 'Full-Stack', match: p => p.category === 'Full-Stack' || (p.tech || []).some(t => ['Node.js', 'Express', 'MongoDB', 'PHP'].includes(t)) },
+  { id: 'Full-Stack', label: 'Full-Stack', match: p => p.category === 'Full-Stack' || p.expertise === 'fullstack' || (p.tech || []).some(t => ['Node.js', 'Express', 'MongoDB', 'PHP'].includes(t)) },
   { id: 'Frontend & UI', label: 'Frontend & UI', match: p => p.category === 'Frontend & UI' },
   { id: 'Live Demos', label: 'Live Demos', match: p => p.isLive || (p.live && p.live !== '#') },
   { id: 'Games', label: 'Games', match: p => p.category === 'Games' || (p.title || '').toLowerCase().includes('game') },
-  { id: 'C / Algorithms', label: 'C / Algorithms', match: p => p.category === 'C / Algorithms' || (p.tech || []).some(t => ['C', 'C++', 'Algorithms', 'Data Structures'].includes(t)) },
+  { id: 'C / Algorithms', label: 'C / Algorithms', match: p => p.category === 'C / Algorithms' || (p.tech || []).some(t => ['C', 'C++', 'Algorithms', 'Data Structures', 'Jupyter Notebook'].includes(t)) },
   { id: 'Java & OOP', label: 'Java & OOP', match: p => p.category === 'Java & OOP' || (p.tech || []).includes('Java') }
 ];
 
@@ -55,7 +57,7 @@ export default function Projects() {
     forceSync
   } = useGithubSync();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortBy, setSortBy] = useState('latest');
+  const [sortBy, setSortBy] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
 
@@ -364,13 +366,15 @@ export default function Projects() {
                     <div className="absolute -bottom-20 -left-20 w-40 h-40 rounded-full bg-indigo-500/10 blur-3xl"></div>
                   </div>
 
-                  {/* Image Placeholder - User's Original Aspect Visual Box */}
+                  {/* Project Website Preview Visual */}
                   <div className="aspect-16/10 w-full rounded-xl overflow-hidden mb-5 relative bg-linear-to-br from-slate-100 via-slate-50 to-slate-100 dark:from-slate-800 dark:via-slate-800/70 dark:to-slate-900 border border-slate-200/60 dark:border-slate-700/50">
-                    {/* Inner glow pattern */}
-                    <div className="absolute inset-0 bg-[radial-linear(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)]"></div>
-                    <div className="absolute inset-0 bg-[radial-linear(ellipse_at_bottom_right,rgba(99,102,241,0.10),transparent_55%)]"></div>
-                    {/* Hover overlay */}
-                    <div className="absolute inset-0 bg-linear-to-tr from-blue-600/0 via-indigo-600/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-indigo-600/8 group-hover:to-blue-600/10 transition-all duration-500"></div>
+                    <ProjectPreviewMedia
+                      src={p.image}
+                      alt={`${p.title.replace(/[-_]+/g, ' ').trim()} website preview`}
+                      fallbackIcon={p.category === 'Games' ? '🎮' : (p.category === 'C / Algorithms' ? '📐' : (p.category === 'Java & OOP' ? '☕' : (hasLive ? '🚀' : '💻')))}
+                      highPriority={i === 0}
+                      eager={i < 3}
+                    />
                     
                     {/* Expertise Badge */}
                     <div className="absolute top-3 left-3 z-10">
@@ -382,27 +386,14 @@ export default function Projects() {
                       </div>
                     </div>
 
-                    {/* Project Number / Star Count */}
-                    <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-                      {p.stars > 0 && (
-                        <div className="rounded-full border border-white/40 dark:border-white/10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-2 py-0.5 text-amber-600 dark:text-amber-400 text-[10px] font-bold shadow-xs">
-                          ★ {p.stars}
-                        </div>
-                      )}
-                      <div className="rounded-full border border-white/40 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md px-2.5 py-1 text-slate-600/90 dark:text-slate-400 text-[10px] font-black tracking-[0.15em] shadow-sm">
+                    {/* Project Number + Stars - Matching Selected Projects */}
+                    <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
+                      <div className="rounded-full border border-white/40 dark:border-white/10 bg-white/85 dark:bg-slate-900/80 backdrop-blur-md px-2.5 py-1 text-slate-700 dark:text-slate-300 text-[10px] font-black tracking-[0.15em] shadow-sm">
                         {i < 9 ? `0${i + 1}` : i + 1}
                       </div>
-                    </div>
-
-                    {/* Center Icon */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="relative">
-                        <div className="absolute inset-0 rounded-3xl bg-blue-500/10 blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
-                        <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-white/60 dark:bg-slate-800/50 border border-white/70 dark:border-slate-700/50 backdrop-blur-md shadow-lg shadow-slate-900/5 group-hover:scale-110 transition-transform duration-500">
-                          <span className="text-3xl drop-shadow-sm">
-                            {p.category === 'Games' ? '🎮' : (p.category === 'C / Algorithms' ? '📐' : (p.category === 'Java & OOP' ? '☕' : (hasLive ? '🚀' : '💻')))}
-                          </span>
-                        </div>
+                      <div className="inline-flex items-center gap-1 rounded-full border border-amber-200/60 dark:border-amber-500/20 bg-linear-to-r from-amber-50/95 to-yellow-50/95 dark:from-amber-950/70 dark:to-yellow-950/60 backdrop-blur-md px-2 py-0.5 shadow-sm">
+                        <span className="text-sm leading-none" style={{ filter: 'drop-shadow(0 0 2px rgba(251,191,36,0.4))' }}>⭐</span>
+                        <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300">{p.stars ?? 0}</span>
                       </div>
                     </div>
 
@@ -410,15 +401,21 @@ export default function Projects() {
                     {(hasLive || p.isNew) && (
                       <div className="absolute bottom-2.5 left-3 z-10 flex items-center gap-1.5">
                         {p.isNew && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/95 backdrop-blur-md text-white text-[9px] font-extrabold px-2 py-0.5 shadow-sm tracking-wide">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/95 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm tracking-wide">
                             NEW
                           </span>
                         )}
                         {hasLive && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 backdrop-blur-md text-white text-[9px] font-extrabold px-2 py-0.5 shadow-sm">
+                          <a
+                            href={p.live}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-500 backdrop-blur-md text-white text-[9px] font-extrabold px-2.5 py-0.5 shadow-sm transition-colors"
+                            title={`Open live demo for ${p.title.replace(/[-_]+/g, ' ').trim()}`}
+                          >
                             <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"></span>
-                            LIVE APP
-                          </span>
+                            LIVE DEMO
+                          </a>
                         )}
                       </div>
                     )}
@@ -432,9 +429,11 @@ export default function Projects() {
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug tracking-tight transition-all duration-300 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-linear-to-r group-hover:from-blue-600 group-hover:to-indigo-600 dark:group-hover:from-blue-400 dark:group-hover:to-indigo-400 line-clamp-1" title={p.title}>
                       {p.title.replace(/[-_]+/g, ' ').trim()}
                     </h3>
-                    <p className="mt-2.5 text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3 min-h-18">
-                      {p.desc}
-                    </p>
+                    <div className="mt-2.5 min-h-[3.9rem]">
+                      <p className="text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                        {p.desc}
+                      </p>
+                    </div>
 
                     {/* Highlights / Feature Pills */}
                     {p.highlights?.length > 0 && (
@@ -458,6 +457,24 @@ export default function Projects() {
                       </div>
 
                       <div className="space-y-2.5">
+                        {/* Expertise row */}
+                        <div>
+                          <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                            Expertise
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleBadgeClick(p.category || exp.label)}
+                              title={`Filter by ${exp.label}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-blue-200/70 bg-linear-to-r from-blue-50 to-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-blue-700 dark:border-blue-900/40 dark:from-blue-950/40 dark:to-indigo-950/30 dark:text-indigo-300 shadow-xs transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                            >
+                              <span className="text-xs leading-none">{exp.icon}</span>
+                              {exp.label}
+                            </button>
+                          </div>
+                        </div>
+
                         {p.languages?.length > 0 && (
                           <div>
                             <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
@@ -485,7 +502,7 @@ export default function Projects() {
                               Frameworks &amp; Core
                             </p>
                             <div className="flex flex-wrap gap-1">
-                              {p.frameworks.slice(0, 4).map((tech, tIdx) => (
+                              {p.frameworks.slice(0, 5).map((tech, tIdx) => (
                                 <button
                                   key={tIdx}
                                   type="button"
@@ -500,8 +517,61 @@ export default function Projects() {
                           </div>
                         )}
 
-                        {/* Flat Tech Badges */}
-                        {p.tech?.length > 0 && (
+                        {(p.databases?.length > 0 || p.libraries?.length > 0) && (
+                          <div>
+                            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                              Tools &amp; DB
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {p.databases?.slice(0, 3).map((tech, tIdx) => (
+                                <button
+                                  key={`db-${tIdx}`}
+                                  type="button"
+                                  onClick={() => handleBadgeClick(tech)}
+                                  title={`Filter by ${tech}`}
+                                  className="rounded-md border border-indigo-200/60 bg-indigo-50/80 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 dark:hover:border-indigo-700 cursor-pointer"
+                                >
+                                  {tech}
+                                </button>
+                              ))}
+                              {p.libraries?.slice(0, 4).map((tech, tIdx) => (
+                                <button
+                                  key={`lib-${tIdx}`}
+                                  type="button"
+                                  onClick={() => handleBadgeClick(tech)}
+                                  title={`Filter by ${tech}`}
+                                  className="rounded-md border border-slate-200/60 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700/50 dark:bg-slate-800/80 dark:text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                                >
+                                  {tech}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {p.css?.length > 0 && (
+                          <div>
+                            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                              Styling
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {p.css.slice(0, 3).map((tech, tIdx) => (
+                                <button
+                                  key={tIdx}
+                                  type="button"
+                                  onClick={() => handleBadgeClick(tech)}
+                                  title={`Filter by ${tech}`}
+                                  className="rounded-md border border-slate-200/60 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700/50 dark:bg-slate-800/80 dark:text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                                >
+                                  {tech}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Fallback flat tech list only when structured categories are empty */}
+                        {p.tech?.length > 0 && !p.languages?.length && !p.frameworks?.length && !p.databases?.length && !p.css?.length && (
                           <div>
                             <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                               Technologies
@@ -526,14 +596,15 @@ export default function Projects() {
                   </div>
                   
                   {/* Actions - Elegant Anchored Footer */}
-                  <div className="relative z-10 mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-800/70 flex items-center gap-4">
+                  <div className="relative z-10 mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-800/70 flex items-center gap-3">
                     {hasLive && (
                       <a 
-                        className="group/link inline-flex items-center gap-1 text-[13px] font-bold text-blue-600 dark:text-blue-400 transition-all duration-200 hover:text-blue-700 dark:hover:text-blue-300 hover:gap-1.5" 
+                        className="group/link inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-3 py-1 text-[12px] font-bold text-blue-600 dark:text-blue-400 transition-all duration-200 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-500 dark:hover:text-white hover:border-blue-600 dark:hover:border-blue-500" 
                         href={p.live} 
                         target="_blank" 
                         rel="noreferrer"
                       >
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 group-hover/link:bg-white"></span>
                         Live Demo
                         <span className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5">↗</span>
                       </a>

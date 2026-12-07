@@ -1,4 +1,5 @@
-os/* global process */
+/* global process */
+import { enrichRepositoriesFromGitHub } from '../src/utils/githubRepoEnricher.js';
 
 const GITHUB_USERNAME = process.env.GITHUB_USERNAME || 'anikroy4';
 const SYNC_INTERVAL_SECONDS = 24 * 60 * 60; // 24 hours
@@ -27,6 +28,7 @@ function normalizeRepoRecord(repository) {
     html_url: repository.html_url,
     stargazers_count: Number(repository.stargazers_count || 0),
     forks_count: Number(repository.forks_count || 0),
+    default_branch: repository.default_branch || 'HEAD',
     updated_at: repository.updated_at || null,
     pushed_at: repository.pushed_at || null,
     created_at: repository.created_at || null,
@@ -187,6 +189,7 @@ function parseRepositoriesFromProfileHtml(html, username) {
       html_url: `https://github.com/${fullPath}`,
       stargazers_count: Number(starsRaw || 0),
       forks_count: 0,
+      default_branch: 'HEAD',
       updated_at: updatedMatch ? updatedMatch[1] : null,
       pushed_at: updatedMatch ? updatedMatch[1] : null,
       created_at: null,
@@ -277,10 +280,19 @@ async function reconcileWithPublicHtml(apiRepos, htmlRepos, username, headers) {
 
 export async function fetchGitHubRepositoriesWithFallback(
   username = GITHUB_USERNAME,
-  { forceRefresh = false } = {}
+  { forceRefresh = false, enrich = true } = {}
 ) {
   const headers = buildGitHubHeaders();
   const errors = [];
+
+  const finalize = async (projects, provider) => {
+    if (!enrich) return { projects, provider };
+    const enriched = await enrichRepositoriesFromGitHub(projects, username, {
+      concurrency: 12,
+      timeoutMs: 3500
+    });
+    return { projects: enriched, provider };
+  };
 
   try {
     if (forceRefresh) {
@@ -296,18 +308,18 @@ export async function fetchGitHubRepositoriesWithFallback(
           username,
           headers
         );
-        return { projects, provider: 'github-users+web' };
+        return finalize(projects, 'github-users+web');
       }
 
       if (usersResult.status === 'fulfilled') {
-        return { projects: usersResult.value, provider: 'github-users-api' };
+        return finalize(usersResult.value, 'github-users-api');
       }
 
       throw usersResult.reason;
     }
 
     const projects = await fetchViaUsersApi(username, headers, false);
-    return { projects, provider: 'github-users-api' };
+    return finalize(projects, 'github-users-api');
   } catch (err) {
     errors.push(`users-api: ${err.message}`);
   }
@@ -326,16 +338,16 @@ export async function fetchGitHubRepositoriesWithFallback(
       username,
       headers
     );
-    return { projects, provider: 'github-search+web' };
+    return finalize(projects, 'github-search+web');
   }
 
   if (searchResult.status === 'fulfilled') {
-    return { projects: searchResult.value, provider: 'github-search-api' };
+    return finalize(searchResult.value, 'github-search-api');
   }
   errors.push(`search-api: ${searchResult.reason?.message || 'failed'}`);
 
   if (htmlResult.status === 'fulfilled') {
-    return { projects: htmlResult.value, provider: 'github-web-fallback' };
+    return finalize(htmlResult.value, 'github-web-fallback');
   }
   errors.push(`web-fallback: ${htmlResult.reason?.message || 'failed'}`);
 
