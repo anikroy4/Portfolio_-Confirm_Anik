@@ -4,7 +4,7 @@
 export const githubSyncMeta = {
   "username": "anikroy4",
   "syncIntervalHours": 24,
-  "lastSyncedAt": "2026-12-06T06:47:44.324Z"
+  "lastSyncedAt": "2026-12-07T07:18:34.447Z"
 };
 
 export const projectCategories = [
@@ -52,35 +52,6 @@ export const projectCategories = [
 
 export const githubProjectsData = [
   {
-    "title": "ALAP-SOCIALMEIDA",
-    "desc": "Open-source JavaScript project built and maintained on GitHub.",
-    "category": "Full-Stack",
-    "expertise": "fullstack",
-    "tech": [
-      "JavaScript"
-    ],
-    "stars": 1,
-    "live": "https://alap-eight.vercel.app",
-    "code": "https://github.com/anikroy4/ALAP-SOCIALMEIDA",
-    "highlights": [
-      "Full-Stack Architecture",
-      "REST API",
-      "JavaScript"
-    ],
-    "languages": [
-      "JavaScript"
-    ],
-    "frameworks": [],
-    "libraries": [],
-    "databases": [],
-    "css": [],
-    "isLive": true,
-    "isNew": true,
-    "createdAt": "2026-12-04T09:31:41Z",
-    "updatedAt": "2026-12-05T18:45:28Z",
-    "pushedAt": "2026-12-05T18:45:28Z"
-  },
-  {
     "title": "Portfolio_-Confirm_Anik",
     "desc": "Personal developer portfolio platform showcasing projects, tech stack, and interactive contact workflows.",
     "category": "React & Web Apps",
@@ -111,10 +82,39 @@ export const githubProjectsData = [
       "Tailwind CSS"
     ],
     "isLive": true,
-    "updatedAt": "2026-12-05T06:57:46Z",
-    "pushedAt": "2026-12-05T06:57:46Z",
+    "updatedAt": "2026-12-06T06:47:45Z",
+    "pushedAt": "2026-12-06T06:47:45Z",
     "isNew": false,
     "createdAt": "2026-06-16T16:12:30Z"
+  },
+  {
+    "title": "ALAP-SOCIALMEIDA",
+    "desc": "Open-source JavaScript project built and maintained on GitHub.",
+    "category": "Full-Stack",
+    "expertise": "fullstack",
+    "tech": [
+      "JavaScript"
+    ],
+    "stars": 1,
+    "live": "https://alap-eight.vercel.app",
+    "code": "https://github.com/anikroy4/ALAP-SOCIALMEIDA",
+    "highlights": [
+      "Full-Stack Architecture",
+      "REST API",
+      "JavaScript"
+    ],
+    "languages": [
+      "JavaScript"
+    ],
+    "frameworks": [],
+    "libraries": [],
+    "databases": [],
+    "css": [],
+    "isLive": true,
+    "isNew": true,
+    "createdAt": "2026-12-04T09:31:41Z",
+    "updatedAt": "2026-12-05T18:45:28Z",
+    "pushedAt": "2026-12-05T18:45:28Z"
   },
   {
     "title": "NOVACART-Ecommarce",
