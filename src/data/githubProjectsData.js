@@ -4,7 +4,7 @@
 export const githubSyncMeta = {
   "username": "anikroy4",
   "syncIntervalHours": 24,
-  "lastSyncedAt": "2026-12-07T07:18:34.447Z"
+  "lastSyncedAt": "2026-12-08T10:29:27.288Z"
 };
 
 export const projectCategories = [
@@ -82,26 +82,93 @@ export const githubProjectsData = [
       "Tailwind CSS"
     ],
     "isLive": true,
-    "updatedAt": "2026-12-06T06:47:45Z",
-    "pushedAt": "2026-12-06T06:47:45Z",
+    "updatedAt": "2026-12-07T17:55:25Z",
+    "pushedAt": "2026-12-07T17:55:25Z",
     "isNew": false,
     "createdAt": "2026-06-16T16:12:30Z"
   },
   {
-    "title": "ALAP-SOCIALMEIDA",
+    "title": "Cleaningwebsite",
+    "desc": "Full-stack cleaning service business platform with service booking, customer inquiry flow, and responsive UI.",
+    "category": "Full-Stack",
+    "expertise": "fullstack",
+    "tech": [
+      "React",
+      "Tailwind CSS",
+      "JavaScript",
+      "Vercel"
+    ],
+    "stars": 1,
+    "live": "https://cleaningwebsite-three.vercel.app",
+    "code": "https://github.com/anikroy4/Cleaningwebsite",
+    "highlights": [
+      "Service Booking",
+      "Clean UI",
+      "Live on Vercel"
+    ],
+    "languages": [
+      "JavaScript"
+    ],
+    "frameworks": [
+      "React"
+    ],
+    "libraries": [],
+    "databases": [],
+    "css": [
+      "Tailwind CSS"
+    ],
+    "isLive": true,
+    "updatedAt": "2026-12-07T13:46:00Z",
+    "pushedAt": "2026-12-07T13:46:00Z",
+    "isNew": false,
+    "createdAt": "2026-09-05T18:10:36Z"
+  },
+  {
+    "title": "NotionBD",
+    "desc": "Open-source JavaScript project built and maintained on GitHub.",
+    "category": "Frontend & UI",
+    "expertise": "frontend",
+    "tech": [
+      "JavaScript",
+      "Vercel"
+    ],
+    "stars": 0,
+    "live": "https://notion-bd.vercel.app",
+    "code": "https://github.com/anikroy4/NotionBD",
+    "highlights": [
+      "Live on Vercel",
+      "Responsive Design",
+      "Clean UI"
+    ],
+    "languages": [
+      "JavaScript"
+    ],
+    "frameworks": [],
+    "libraries": [],
+    "databases": [],
+    "css": [],
+    "isLive": true,
+    "isNew": true,
+    "createdAt": "2026-12-07T12:06:43Z",
+    "updatedAt": "2026-12-07T12:31:45Z",
+    "pushedAt": "2026-12-07T12:31:45Z"
+  },
+  {
+    "title": "ALAP-SOCIALMEDIA",
     "desc": "Open-source JavaScript project built and maintained on GitHub.",
     "category": "Full-Stack",
     "expertise": "fullstack",
     "tech": [
-      "JavaScript"
+      "JavaScript",
+      "Vercel"
     ],
     "stars": 1,
     "live": "https://alap-eight.vercel.app",
-    "code": "https://github.com/anikroy4/ALAP-SOCIALMEIDA",
+    "code": "https://github.com/anikroy4/ALAP-SOCIALMEDIA",
     "highlights": [
+      "Live on Vercel",
       "Full-Stack Architecture",
-      "REST API",
-      "JavaScript"
+      "REST API"
     ],
     "languages": [
       "JavaScript"
@@ -354,42 +421,6 @@ export const githubProjectsData = [
     "pushedAt": "2026-09-24T00:50:33Z",
     "isNew": false,
     "createdAt": "2026-09-24T00:46:26Z"
-  },
-  {
-    "title": "Cleaningwebsite",
-    "desc": "Full-stack cleaning service business platform with service booking, customer inquiry flow, and responsive UI.",
-    "category": "Full-Stack",
-    "expertise": "fullstack",
-    "tech": [
-      "React",
-      "Tailwind CSS",
-      "JavaScript",
-      "Vercel"
-    ],
-    "stars": 1,
-    "live": "https://cleaningwebsite-three.vercel.app",
-    "code": "https://github.com/anikroy4/Cleaningwebsite",
-    "highlights": [
-      "Service Booking",
-      "Clean UI",
-      "Live on Vercel"
-    ],
-    "languages": [
-      "JavaScript"
-    ],
-    "frameworks": [
-      "React"
-    ],
-    "libraries": [],
-    "databases": [],
-    "css": [
-      "Tailwind CSS"
-    ],
-    "isLive": true,
-    "updatedAt": "2026-09-06T19:03:35Z",
-    "pushedAt": "2026-09-06T19:03:35Z",
-    "isNew": false,
-    "createdAt": "2026-09-05T18:10:36Z"
   },
   {
     "title": "ecomarce_practiceebt",
