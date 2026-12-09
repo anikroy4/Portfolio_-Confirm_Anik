@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { submitContactMessage } from '../services/contactService';
 
 export default function Contact() {
   const [result, setResult] = useState("");
@@ -16,23 +17,15 @@ export default function Contact() {
   const onSubmit = async (event) => {
     event.preventDefault();
     setResult("Sending....");
-    const formData = new FormData(event.target);
-    formData.append("access_key", "e4106535-020e-4d43-8efc-40bf4f2e77e9");
 
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setResult("Form Submitted Successfully");
+      const response = await submitContactMessage(event.target, 'contact-page');
+      if (response.success) {
+        setResult(response.message);
         event.target.reset();
         setTimeout(() => setResult(""), 6000);
       } else {
-        console.error("Web3Forms error response:", data);
-        setResult(data.message || "Error");
+        setResult(response.message || "Error");
       }
     } catch (err) {
       console.error("Fetch Error:", err);

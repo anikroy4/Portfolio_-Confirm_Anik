@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGithubSync } from '../hooks/useGithubSync';
+import { submitContactMessage } from '../services/contactService';
 import ProjectPreviewMedia from '../components/ProjectPreviewMedia';
 
 const titles = ['Front-End Developer', 'React Enthusiast', 'MERN Stack Learner', 'UI/UX Designer'];
@@ -54,24 +55,14 @@ export default function Home() {
     event.preventDefault();
     setContactResult("Sending....");
 
-    const formData = new FormData(event.target);
-    formData.append("access_key", "e4106535-020e-4d43-8efc-40bf4f2e77e9");
-
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setContactResult("Form Submitted Successfully");
+      const result = await submitContactMessage(event.target, 'home');
+      if (result.success) {
+        setContactResult(result.message);
         event.target.reset();
         setTimeout(() => setContactResult(''), 6000);
       } else {
-        console.error("Error from Web3Forms:", data);
-        setContactResult(data.message || "Error submitting form");
+        setContactResult(result.message || "Error submitting form");
       }
     } catch (err) {
       console.error("Fetch Error:", err);
