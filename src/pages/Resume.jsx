@@ -144,7 +144,29 @@ export default function Resume() {
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedItem, setCopiedItem] = useState(null);
   const [showPdfModal, setShowPdfModal] = useState(false);
-  const { skills: githubExtraSkills } = useGithubSync();
+  const {
+    skills: githubExtraSkills,
+    featuredProjects: githubFeaturedProjects,
+    projects: allGithubProjects
+  } = useGithubSync();
+
+  const dynamicResumeProjects = useMemo(() => {
+    if (githubFeaturedProjects?.length > 0) {
+      return githubFeaturedProjects.slice(0, 4).map(project => ({
+        title: project.title,
+        description: project.description,
+        tech: [
+          ...(project.frameworks || []),
+          ...(project.databases || []),
+          ...(project.css || []),
+          ...(project.libraries || [])
+        ].slice(0, 6),
+        liveLink: project.isLive ? project.liveLink : null,
+        sourceLink: project.sourceLink
+      }));
+    }
+    return resumeData.featuredProjects;
+  }, [githubFeaturedProjects]);
 
   const filteredSkills = useMemo(() => {
     let pool = [];
@@ -564,16 +586,40 @@ export default function Resume() {
                   Key Projects & Competence
                 </h2>
                 <Link to="/projects" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline print:hidden">
-                  View All Projects →
+                  View All {allGithubProjects.length} Projects →
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 print:gap-3">
-                {resumeData.featuredProjects.map((project, idx) => (
-                  <div key={idx} className="p-5 print:p-2.5 rounded-2xl print:rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/50 print:border-slate-200 flex flex-col justify-between gap-3 print:gap-1.5 hover:border-blue-300 dark:hover:border-blue-700 transition-all">
+                {dynamicResumeProjects.map((project, idx) => (
+                  <div key={project.sourceLink || project.title || idx} className="p-5 print:p-2.5 rounded-2xl print:rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/50 print:border-slate-200 flex flex-col justify-between gap-3 print:gap-1.5 hover:border-blue-300 dark:hover:border-blue-700 transition-all">
                     <div>
-                      <h3 className="text-base print:text-[11px] font-bold text-slate-900 dark:text-white leading-tight">{project.title}</h3>
-                      <p className="text-xs print:text-[9.5px] text-slate-600 dark:text-slate-400 mt-2 print:mt-1 leading-relaxed print:leading-relaxed">{project.description}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-base print:text-[11px] font-bold text-slate-900 dark:text-white leading-tight">{project.title}</h3>
+                        <div className="flex items-center gap-2 shrink-0 print:hidden">
+                          {project.liveLink && (
+                            <a
+                              href={project.liveLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                            >
+                              Live ↗
+                            </a>
+                          )}
+                          {project.sourceLink && (
+                            <a
+                              href={project.sourceLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                            >
+                              Code ↗
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-xs print:text-[9.5px] text-slate-600 dark:text-slate-400 mt-2 print:mt-1 leading-relaxed print:leading-relaxed line-clamp-3">{project.description}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5 print:gap-1 pt-2 print:pt-1 border-t border-slate-200/40 dark:border-slate-700/40 print:border-slate-200">
                       {project.tech.map((t, tIdx) => (

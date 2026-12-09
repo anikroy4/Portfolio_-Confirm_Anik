@@ -6,10 +6,11 @@ import {
   toFeaturedHomeProjects,
   extractSkillsFromProjects
 } from '../utils/githubProjectMapper.js';
+import { enrichRepositoriesFromGitHub } from '../utils/githubRepoEnricher.js';
 
-export const GITHUB_SYNC_CACHE_KEY = 'portfolio_github_sync_v2';
-const LEGACY_CACHE_KEYS = ['portfolio_github_sync_v1'];
-const CACHE_VERSION = 2;
+export const GITHUB_SYNC_CACHE_KEY = 'portfolio_github_sync_v3';
+const LEGACY_CACHE_KEYS = ['portfolio_github_sync_v1', 'portfolio_github_sync_v2'];
+const CACHE_VERSION = 3;
 const MAX_GITHUB_PAGES = 5;
 
 const listeners = new Set();
@@ -185,6 +186,7 @@ function normalizeDirectRepos(allRepos) {
       html_url: repo.html_url,
       stargazers_count: Number(repo.stargazers_count || 0),
       forks_count: Number(repo.forks_count || 0),
+      default_branch: repo.default_branch || 'HEAD',
       updated_at: repo.updated_at || null,
       pushed_at: repo.pushed_at || null,
       created_at: repo.created_at || null,
@@ -259,21 +261,26 @@ async function fetchDirectSearchRepos(forceRefresh = false) {
 }
 
 async function fetchDirectFromGithubApi(forceRefresh = false) {
+  let repositories;
+  let source;
   try {
-    const repositories = await fetchDirectUsersRepos(forceRefresh);
-    return {
-      repositories,
-      syncedAt: Date.now(),
-      source: 'github'
-    };
+    repositories = await fetchDirectUsersRepos(forceRefresh);
+    source = 'github';
   } catch {
-    const repositories = await fetchDirectSearchRepos(forceRefresh);
-    return {
-      repositories,
-      syncedAt: Date.now(),
-      source: 'github-search'
-    };
+    repositories = await fetchDirectSearchRepos(forceRefresh);
+    source = 'github-search';
   }
+
+  const enriched = await enrichRepositoriesFromGitHub(repositories, GITHUB_USERNAME, {
+    concurrency: 10,
+    timeoutMs: 4000
+  });
+
+  return {
+    repositories: enriched,
+    syncedAt: Date.now(),
+    source
+  };
 }
 
 async function fetchLiveRepositories(forceRefresh = false) {

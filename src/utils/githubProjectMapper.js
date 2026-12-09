@@ -1,14 +1,78 @@
+import { getProjectImage } from '../data/projectImages.js';
+
 export const GITHUB_USERNAME = 'anikroy4';
 export const GITHUB_SYNC_INTERVAL_HOURS = 24;
 export const GITHUB_SYNC_INTERVAL_MS = GITHUB_SYNC_INTERVAL_HOURS * 60 * 60 * 1000;
 export const NEW_REPO_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const techCategories = {
-  languages: ['JavaScript', 'TypeScript', 'Python', 'HTML', 'HTML5', 'CSS', 'CSS3', 'Java', 'C', 'C++', 'PHP', 'Assembly', 'Jupyter Notebook'],
-  frameworks: ['React', 'Next.js', 'Vue', 'Angular', 'Express', 'Node.js', 'Django', 'Laravel', 'Vite', 'WebRTC'],
-  libraries: ['Mongoose', 'Axios', 'Redux', 'jQuery', 'Framer Motion', 'Firebase', 'Socket.io', 'JSON Web Token'],
-  databases: ['MongoDB', 'MySQL', 'PostgreSQL', 'Firebase', 'Supabase'],
-  css: ['Tailwind CSS', 'Bootstrap', 'SCSS', 'Sass', 'styled-components', 'CSS3']
+  languages: [
+    'JavaScript',
+    'TypeScript',
+    'Python',
+    'HTML',
+    'HTML5',
+    'CSS',
+    'CSS3',
+    'Java',
+    'C',
+    'C++',
+    'PHP',
+    'Assembly',
+    'Jupyter Notebook'
+  ],
+  frameworks: [
+    'React',
+    'Next.js',
+    'Vue',
+    'Angular',
+    'Svelte',
+    'Express',
+    'Node.js',
+    'React Router',
+    'Django',
+    'Laravel',
+    'Vite',
+    'WebRTC'
+  ],
+  libraries: [
+    'Redux Toolkit',
+    'Redux',
+    'Mongoose',
+    'Axios',
+    'Socket.io',
+    'JSON Web Token',
+    'Google OAuth',
+    'Framer Motion',
+    'Nodemailer',
+    'Helmet',
+    'Zod',
+    'Multer',
+    'Cloudinary',
+    'bcrypt',
+    'Recharts',
+    'Chart.js',
+    'Lucide Icons',
+    'React Icons',
+    'SweetAlert2',
+    'jQuery',
+    'Three.js',
+    'Stripe',
+    'Prisma',
+    'HTML5 Canvas'
+  ],
+  databases: ['MongoDB', 'MySQL', 'PostgreSQL', 'Firebase', 'Supabase', 'Redis', 'SQLite'],
+  css: [
+    'Tailwind CSS',
+    'Bootstrap',
+    'SCSS',
+    'Sass',
+    'styled-components',
+    'Material UI',
+    'Chakra UI',
+    'Headless UI',
+    'CSS3'
+  ]
 };
 
 export const technologyAliases = {
@@ -26,9 +90,9 @@ export const technologyAliases = {
   assembly: 'Assembly',
   'jupyter notebook': 'Jupyter Notebook',
   jupyter: 'Jupyter Notebook',
-  html: 'HTML',
+  html: 'HTML5',
   html5: 'HTML5',
-  css: 'CSS',
+  css: 'CSS3',
   css3: 'CSS3',
   scss: 'SCSS',
   sass: 'Sass',
@@ -39,10 +103,13 @@ export const technologyAliases = {
   react: 'React',
   'react.js': 'React',
   reactjs: 'React',
+  'react-router': 'React Router',
+  'react-router-dom': 'React Router',
   nextjs: 'Next.js',
   'next.js': 'Next.js',
   vue: 'Vue',
   angular: 'Angular',
+  svelte: 'Svelte',
   vite: 'Vite',
   webrtc: 'WebRTC',
   node: 'Node.js',
@@ -59,8 +126,13 @@ export const technologyAliases = {
   postgresql: 'PostgreSQL',
   postgres: 'PostgreSQL',
   supabase: 'Supabase',
+  redis: 'Redis',
+  sqlite: 'SQLite',
+  prisma: 'Prisma',
   mongoose: 'Mongoose',
   axios: 'Axios',
+  'redux-toolkit': 'Redux Toolkit',
+  'redux toolkit': 'Redux Toolkit',
   redux: 'Redux',
   jquery: 'jQuery',
   firebase: 'Firebase',
@@ -70,9 +142,31 @@ export const technologyAliases = {
   framermotion: 'Framer Motion',
   'styled-components': 'styled-components',
   styledcomponents: 'styled-components',
+  'material-ui': 'Material UI',
+  mui: 'Material UI',
+  'chakra-ui': 'Chakra UI',
+  'headless-ui': 'Headless UI',
   jwt: 'JSON Web Token',
   'json-web-token': 'JSON Web Token',
   'json web token': 'JSON Web Token',
+  'google-oauth': 'Google OAuth',
+  'google oauth': 'Google OAuth',
+  nodemailer: 'Nodemailer',
+  helmet: 'Helmet',
+  zod: 'Zod',
+  multer: 'Multer',
+  cloudinary: 'Cloudinary',
+  bcrypt: 'bcrypt',
+  recharts: 'Recharts',
+  'chart.js': 'Chart.js',
+  'lucide icons': 'Lucide Icons',
+  'lucide-react': 'Lucide Icons',
+  'react icons': 'React Icons',
+  'react-icons': 'React Icons',
+  sweetalert2: 'SweetAlert2',
+  'three.js': 'Three.js',
+  stripe: 'Stripe',
+  'html5 canvas': 'HTML5 Canvas',
   figma: 'Figma',
   photoshop: 'Photoshop',
   illustrator: 'Illustrator',
@@ -99,6 +193,9 @@ export const resumeSkillAliases = {
   react: 'React.js',
   'react.js': 'React.js',
   reactjs: 'React.js',
+  'react router': 'React Router',
+  'redux toolkit': 'Redux Toolkit',
+  redux: 'Redux',
   node: 'Node.js',
   nodejs: 'Node.js',
   'node.js': 'Node.js',
@@ -107,6 +204,11 @@ export const resumeSkillAliases = {
   expressjs: 'Express.js',
   mongodb: 'MongoDB',
   mongoose: 'Mongoose',
+  'socket.io': 'Socket.io',
+  'json web token': 'JWT Auth',
+  'google oauth': 'Google OAuth',
+  'framer motion': 'Framer Motion',
+  axios: 'Axios',
   python: 'Python',
   bootstrap: 'Bootstrap',
   firebase: 'Firebase',
@@ -136,34 +238,9 @@ const fullstackTitleKeywords = [
   'full-stack',
   'full_stack',
   'mern',
-  'social',
-  'social_media',
-  'socialmedia',
-  'social-media',
-  'socialmeida',
-  'chat',
-  'novacart',
-  'novacraft',
-  'elderlycare',
-  'caregiver',
   'carely',
-  'cleaning',
-  'ecommerce',
-  'ecommarce'
-];
-
-const forceFullstackTitles = [
-  'Todo FullStack Project',
-  'Todo_FullStack_Project',
-  'Social Media Clone',
-  'Social_Media_Clone',
-  'ElderlyCareGiverWeb',
-  'Cleaningwebsite',
-  'Cleaning Website',
-  'Cleaning-Website',
-  'Quriarbox-website',
-  'carely_connect',
-  'Virtul-Meet'
+  'elderlycare',
+  'caregiver'
 ];
 
 export function normalizeTechName(raw) {
@@ -202,6 +279,12 @@ export function categorizeTech(allTech) {
     const normalized = normalizeTechName(tech);
     if (!normalized) return;
 
+    // CSS3 belongs in css styling (and not duplicated into languages when HTML/JS exists)
+    if (normalized === 'CSS3' && !categories.css.includes('CSS3')) {
+      categories.css.push('CSS3');
+      return;
+    }
+
     for (const [category, names] of Object.entries(techCategories)) {
       if (names.some(name => normalized.toLowerCase() === name.toLowerCase())) {
         if (!categories[category].includes(normalized)) {
@@ -212,47 +295,64 @@ export function categorizeTech(allTech) {
     }
   });
 
+  // Remove bare Redux if Redux Toolkit is already present
+  if (categories.libraries.includes('Redux Toolkit')) {
+    categories.libraries = categories.libraries.filter(l => l !== 'Redux');
+  }
+
   return categories;
 }
 
-export function determineExpertise(categories, title = '', category = '') {
+export function determineExpertise(
+  categories,
+  title = '',
+  category = '',
+  detectedArchitecture = null
+) {
   if (category === 'C / Algorithms' || category === 'Java & OOP') {
     return 'learning';
   }
 
+  const hasBackend = Boolean(
+    detectedArchitecture?.hasBackend ||
+    categories.frameworks.some(f => ['Express', 'Node.js', 'Django', 'Laravel'].includes(f)) ||
+    categories.languages.includes('PHP') ||
+    categories.databases.some(d => ['MongoDB', 'MySQL', 'PostgreSQL', 'Supabase', 'Redis'].includes(d))
+  );
+
+  const hasFrontend = Boolean(
+    detectedArchitecture?.hasFrontend ||
+    categories.frameworks.some(f => ['React', 'Next.js', 'Vue', 'Angular', 'Svelte', 'Vite'].includes(f)) ||
+    categories.css.length > 0 ||
+    categories.languages.some(l => ['HTML', 'HTML5', 'JavaScript', 'TypeScript'].includes(l))
+  );
+
+  if (hasBackend && hasFrontend) return 'fullstack';
+
   const normalizedTitle = title ? title.toLowerCase().replace(/[\s-]/g, '_') : '';
-  if (
-    forceFullstackTitles.some(t => t.toLowerCase() === (title || '').toLowerCase()) ||
-    fullstackTitleKeywords.some(kw => normalizedTitle.includes(kw.toLowerCase()))
-  ) {
+  if (fullstackTitleKeywords.some(kw => normalizedTitle.includes(kw))) {
     return 'fullstack';
   }
 
-  const hasBackend =
-    categories.frameworks.some(f => ['Express', 'Node.js', 'Django', 'Laravel'].includes(f)) ||
-    categories.languages.includes('PHP') ||
-    categories.databases.length > 0;
-
-  const hasFrontend =
-    categories.frameworks.some(f => ['React', 'Next.js', 'Vue', 'Angular'].includes(f)) ||
-    categories.languages.some(l => ['HTML', 'HTML5', 'CSS', 'CSS3', 'JavaScript', 'TypeScript'].includes(l));
-
-  if (hasBackend && hasFrontend) return 'fullstack';
   if (hasBackend) return 'backend';
+  if (/(^|[-_ ])api($|[-_ ])/i.test(title || '')) return 'backend';
   return 'frontend';
 }
 
 export function determineProjectCategory(repo, categories, expertise) {
   const haystack = `${repo.name || ''} ${repo.description || ''} ${(repo.topics || []).join(' ')}`.toLowerCase();
 
-  if (/\b(game|tic[-_ ]?tac[-_ ]?toe|snake|chess|puzzle|quiz|arcade)\b/.test(haystack)) {
+  if (/(game|tic[-_ ]?tac[-_ ]?toe|snake|chess|puzzle|quiz|arcade)/i.test(haystack)) {
     return 'Games';
   }
 
-  if (
-    categories.languages.some(l => ['C', 'C++', 'Assembly'].includes(l)) ||
-    /\b(algorithm|algorithom|data[-_ ]?structure|spl|microprocessor)\b/.test(haystack)
-  ) {
+  // Academic / CS / AI / Algorithms / Hardware repos without a React/Web full-stack frontend
+  const isPureCsOrAi =
+    !categories.frameworks.some(f => ['React', 'Next.js', 'Vue', 'Angular', 'Vite', 'Express'].includes(f)) &&
+    (categories.languages.some(l => ['C', 'C++', 'Assembly', 'Jupyter Notebook', 'Python'].includes(l)) ||
+      /\b(algorithm|algorithom|data[-_ ]?structure|spl|artificial[-_ ]?intelligence|microprocessor[-_ ]?lab)\b/.test(haystack));
+
+  if (isPureCsOrAi) {
     return 'C / Algorithms';
   }
 
@@ -265,7 +365,7 @@ export function determineProjectCategory(repo, categories, expertise) {
   }
 
   if (
-    categories.frameworks.some(f => ['React', 'Next.js', 'Vue', 'Angular', 'Vite'].includes(f)) ||
+    categories.frameworks.some(f => ['React', 'Next.js', 'Vue', 'Angular', 'Svelte', 'Vite'].includes(f)) ||
     /\b(react|nextjs|vite|portfolio|dashboard)\b/.test(haystack)
   ) {
     return 'React & Web Apps';
@@ -274,33 +374,64 @@ export function determineProjectCategory(repo, categories, expertise) {
   return 'Frontend & UI';
 }
 
-function buildHighlights(repo, category, isLive) {
+function buildHighlights(repo, category, isLive, categories) {
   const highlights = [];
 
   if (isLive) {
-    if ((repo.homepage || '').toLowerCase().includes('vercel')) {
+    const liveUrl = (repo.homepage || '').toLowerCase();
+    if (liveUrl.includes('vercel')) {
       highlights.push('Live on Vercel');
-    } else if ((repo.homepage || '').toLowerCase().includes('github.io')) {
+    } else if (liveUrl.includes('github.io')) {
       highlights.push('Live on GitHub Pages');
-    } else if ((repo.homepage || '').toLowerCase().includes('netlify')) {
+    } else if (liveUrl.includes('netlify')) {
       highlights.push('Live on Netlify');
     } else {
       highlights.push('Live Deployed');
     }
   }
 
-  if (category === 'Full-Stack') {
-    highlights.push('Full-Stack Architecture', 'REST API');
-  } else if (category === 'React & Web Apps') {
-    highlights.push('Modern React', 'Responsive UI');
-  } else if (category === 'Games') {
-    highlights.push('Interactive Gameplay', 'Browser Game');
-  } else if (category === 'C / Algorithms') {
-    highlights.push('Algorithms', 'Core CS');
-  } else if (category === 'Java & OOP') {
-    highlights.push('Object-Oriented', 'Java');
-  } else {
-    highlights.push('Responsive Design', 'Clean UI');
+  const hasMern =
+    categories.databases.includes('MongoDB') &&
+    categories.frameworks.includes('Express') &&
+    categories.frameworks.includes('React');
+
+  if (hasMern) highlights.push('MERN Stack');
+  if (categories.libraries.includes('Socket.io')) highlights.push('Realtime Socket.io');
+  if (
+    categories.libraries.includes('JSON Web Token') &&
+    categories.libraries.includes('Google OAuth')
+  ) {
+    highlights.push('JWT & OAuth');
+  } else if (categories.libraries.includes('JSON Web Token')) {
+    highlights.push('JWT Auth');
+  }
+  if (categories.frameworks.includes('WebRTC')) highlights.push('WebRTC Video');
+  if (categories.libraries.includes('Redux Toolkit')) highlights.push('Redux Toolkit');
+  if (categories.databases.includes('MySQL') && categories.languages.includes('PHP')) {
+    highlights.push('PHP & MySQL');
+  }
+  if (categories.css.includes('Tailwind CSS') && highlights.length < 3) {
+    highlights.push('Tailwind CSS');
+  }
+
+  if (highlights.length < 3) {
+    if (category === 'Full-Stack') {
+      highlights.push('Full-Stack Architecture', 'REST API');
+    } else if (category === 'React & Web Apps') {
+      highlights.push('Modern React', 'Responsive UI');
+    } else if (category === 'Games') {
+      highlights.push('Interactive Gameplay', 'Browser Game');
+    } else if (category === 'C / Algorithms') {
+      if (categories.languages.includes('Jupyter Notebook')) {
+        highlights.push('AI & Search', 'Jupyter Notebook');
+      } else {
+        highlights.push('Algorithms', 'Core CS');
+      }
+    } else if (category === 'Java & OOP') {
+      highlights.push('Object-Oriented', 'Java');
+    } else {
+      highlights.push('Responsive Design', 'Clean UI');
+    }
   }
 
   if (repo.language && highlights.length < 3) {
@@ -308,6 +439,45 @@ function buildHighlights(repo, category, isLive) {
   }
 
   return [...new Set(highlights)].slice(0, 3);
+}
+
+function isCleanDescription(text) {
+  if (!text || typeof text !== 'string') return false;
+  const trimmed = text.trim();
+  if (trimmed.length < 10) return false;
+  if (/[\uFFFD\0]/.test(trimmed)) return false;
+  if (/(this template provides a minimal setup|welcome to the .* project repository)/i.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
+function buildDynamicDescription(repo, categories, category, fallbackDesc = '') {
+  if (isCleanDescription(repo.description)) return repo.description.trim();
+  if (isCleanDescription(repo.readmeSummary)) return repo.readmeSummary.trim();
+  if (isCleanDescription(repo.packageDescription)) return repo.packageDescription.trim();
+  if (isCleanDescription(fallbackDesc)) return fallbackDesc.trim();
+
+  const stackParts = [
+    ...categories.frameworks.slice(0, 3),
+    ...categories.databases.slice(0, 2),
+    ...categories.css.slice(0, 1)
+  ];
+  if (stackParts.length > 0) {
+    const prefix =
+      category === 'Full-Stack'
+        ? 'Full-stack web application'
+        : category === 'Games'
+        ? 'Interactive browser game'
+        : 'Web application';
+    return `${prefix} built with ${stackParts.join(', ')}.`;
+  }
+
+  if (categories.languages.includes('Jupyter Notebook')) {
+    return 'Artificial Intelligence laboratory coursework and Jupyter Notebook implementations.';
+  }
+
+  return `Open-source ${categories.languages[0] || 'software'} project built and maintained on GitHub.`;
 }
 
 export function getProjectActivityTimestamp(project) {
@@ -338,50 +508,123 @@ function isWithinNewWindow(createdAt, updatedAt, referenceTimeMs) {
   return false;
 }
 
-export function buildProjectFromRepository(repo, referenceTimeMs = null) {
-  const rawTechnologies = [repo.language, ...(repo.topics || [])].filter(Boolean);
+export function buildProjectFromRepository(repo, referenceTimeMs = null, existingFallback = null) {
+  const rawTechnologies = [
+    ...(Array.isArray(repo.detectedTech) ? repo.detectedTech : []),
+    repo.language,
+    ...(Array.isArray(repo.topics) ? repo.topics : [])
+  ].filter(Boolean);
+
+  // If GitHub enrichment didn't run (offline/legacy), retain existing curated tech as fallback
+  if (!repo.enrichedFromGitHub && existingFallback) {
+    rawTechnologies.push(
+      ...(existingFallback.tech || []),
+      ...(existingFallback.languages || []),
+      ...(existingFallback.frameworks || []),
+      ...(existingFallback.libraries || []),
+      ...(existingFallback.databases || []),
+      ...(existingFallback.css || [])
+    );
+  }
+
   const normalizedTech = [...new Set(rawTechnologies.map(normalizeTechName).filter(Boolean))];
   const categories = categorizeTech(normalizedTech);
-  const live = normalizeLiveUrl(repo.homepage);
+
+  // Ensure languages has at least repo.language if it was purely CSS/HTML
+  if (categories.languages.length === 0 && repo.language) {
+    const normLang = normalizeTechName(repo.language);
+    if (normLang) categories.languages.push(normLang);
+  }
+
+  const liveFromRepo = normalizeLiveUrl(repo.homepage);
+  const live = liveFromRepo !== '#' ? liveFromRepo : normalizeLiveUrl(existingFallback?.live);
   const isLive = live !== '#';
 
-  const provisionalExpertise = determineExpertise(categories, repo.name || '');
+  const provisionalExpertise = determineExpertise(
+    categories,
+    repo.name || '',
+    '',
+    repo.detectedArchitecture
+  );
   const category = determineProjectCategory(repo, categories, provisionalExpertise);
-  const expertise = determineExpertise(categories, repo.name || '', category);
+  const expertise = determineExpertise(
+    categories,
+    repo.name || '',
+    category,
+    repo.detectedArchitecture
+  );
 
-  const tech = [...new Set([
-    ...normalizedTech,
-    ...(isLive && live.includes('vercel.app') ? ['Vercel'] : []),
-    ...(isLive && live.includes('github.io') ? ['GitHub Pages'] : [])
-  ])].slice(0, 8);
+  // Deduplicate and build comprehensive flat tech list for search & badges
+  const tech = [
+    ...new Set([
+      ...categories.frameworks,
+      ...categories.databases,
+      ...categories.css,
+      ...categories.libraries,
+      ...categories.languages,
+      ...normalizedTech,
+      ...(isLive && live.includes('vercel.app') ? ['Vercel'] : []),
+      ...(isLive && live.includes('github.io') ? ['GitHub Pages'] : []),
+      ...(isLive && live.includes('netlify.app') ? ['Netlify'] : [])
+    ])
+  ].slice(0, 12);
+
+  const createdAt = repo.created_at || existingFallback?.createdAt || null;
+  const updatedAt = repo.updated_at || existingFallback?.updatedAt || null;
+  const pushedAt = repo.pushed_at || existingFallback?.pushedAt || null;
+
+  const isNew = isWithinNewWindow(createdAt, updatedAt, referenceTimeMs);
+  const image =
+    getProjectImage(repo.name, live) ||
+    repo.previewImage ||
+    existingFallback?.image ||
+    null;
 
   return {
     title: repo.name,
-    desc:
-      repo.description?.trim() ||
-      `Open-source ${categories.languages[0] || 'web'} project built and maintained on GitHub.`,
+    desc: buildDynamicDescription(
+      { ...repo, homepage: live !== '#' ? live : '' },
+      categories,
+      category,
+      existingFallback?.desc
+    ),
     category,
     expertise,
     tech: tech.length > 0 ? tech : ['GitHub'],
-    stars: Number(repo.stargazers_count || 0),
+    stars: Number(repo.stargazers_count ?? 0),
+    image,
     live,
-    code: repo.html_url || `https://github.com/${GITHUB_USERNAME}/${repo.name}`,
-    highlights: buildHighlights(repo, category, isLive),
+    code: repo.html_url || existingFallback?.code || `https://github.com/${GITHUB_USERNAME}/${repo.name}`,
+    highlights: buildHighlights(
+      { ...repo, homepage: live !== '#' ? live : '' },
+      category,
+      isLive,
+      categories
+    ),
     languages: categories.languages,
     frameworks: categories.frameworks,
     libraries: categories.libraries,
     databases: categories.databases,
     css: categories.css,
     isLive,
-    isNew: isWithinNewWindow(repo.created_at, repo.updated_at, referenceTimeMs),
-    createdAt: repo.created_at || null,
-    updatedAt: repo.updated_at || null,
-    pushedAt: repo.pushed_at || null
+    isNew,
+    createdAt,
+    updatedAt,
+    pushedAt
   };
 }
 
 export function sortProjects(projects, sortBy = 'latest') {
   return [...projects].sort((a, b) => {
+    if (sortBy === 'featured') {
+      const bucketDiff = getFeaturedBucket(b) - getFeaturedBucket(a);
+      if (bucketDiff !== 0) return bucketDiff;
+      const timeDiff = getProjectActivityTimestamp(b) - getProjectActivityTimestamp(a);
+      if (timeDiff !== 0) return timeDiff;
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
     if (sortBy === 'name') {
       return (a.title || '').localeCompare(b.title || '');
     }
@@ -438,6 +681,7 @@ export function mergeRepositoriesWithCurated(
   if (!Array.isArray(repositories)) {
     const mappedCurated = curatedProjects.map(project => ({
       ...project,
+      image: project.image || getProjectImage(project.title, project.live),
       isNew:
         typeof project.isNew === 'boolean'
           ? project.isNew
@@ -463,68 +707,26 @@ export function mergeRepositoriesWithCurated(
       if (seenKeys.has(key)) return;
       seenKeys.add(key);
 
-      const existing = curatedByName.get(key);
-
-      if (existing) {
-        const liveFromRepo = normalizeLiveUrl(repo.homepage);
-        const live = liveFromRepo !== '#' ? liveFromRepo : existing.live || '#';
-        const isLive = live !== '#';
-
-        const extraTech = [repo.language, ...(repo.topics || [])]
-          .filter(Boolean)
-          .map(normalizeTechName)
-          .filter(Boolean);
-
-        const mergedTech = [...new Set([...(existing.tech || []), ...extraTech])].slice(0, 8);
-        const extraCategories = categorizeTech(extraTech);
-
-        const createdAt = repo.created_at || existing.createdAt || null;
-        const updatedAt = repo.updated_at || existing.updatedAt || null;
-        const pushedAt = repo.pushed_at || existing.pushedAt || null;
-        const isNew = Boolean(
-          referenceTimeMs &&
-          createdAt &&
-          Number.isFinite(Date.parse(createdAt)) &&
-          referenceTimeMs - Date.parse(createdAt) <= NEW_REPO_WINDOW_MS
-        );
-
-        mergedProjects.push({
-          ...existing,
-          title: repo.name,
-          desc: repo.description?.trim() || existing.desc || 'A project built and maintained on GitHub.',
-          stars: Number(repo.stargazers_count ?? 0),
-          live,
-          code: repo.html_url || existing.code,
-          isLive,
-          isNew,
-          tech: mergedTech,
-          languages: [...new Set([...(existing.languages || []), ...extraCategories.languages])],
-          frameworks: [...new Set([...(existing.frameworks || []), ...extraCategories.frameworks])],
-          libraries: [...new Set([...(existing.libraries || []), ...extraCategories.libraries])],
-          databases: [...new Set([...(existing.databases || []), ...extraCategories.databases])],
-          css: [...new Set([...(existing.css || []), ...extraCategories.css])],
-          createdAt,
-          updatedAt,
-          pushedAt
-        });
-      } else {
-        const created = buildProjectFromRepository(repo, referenceTimeMs);
-        if (!repo.created_at) {
-          created.isNew = true;
-        }
-        mergedProjects.push(created);
+      const existing = curatedByName.get(key) || null;
+      const built = buildProjectFromRepository(repo, referenceTimeMs, existing);
+      if (!repo.created_at && !existing) {
+        built.isNew = true;
       }
+      mergedProjects.push(built);
     });
 
   return sortProjects(mergedProjects, 'latest');
 }
 
 function getFeaturedBucket(project) {
-  if (project?.isNew) return 3;
   const hasStars = (project?.stars || 0) > 0;
   const hasLive = Boolean(project?.isLive || (project?.live && project.live !== '#'));
-  if (hasStars && hasLive) return 2;
-  if (hasStars || hasLive) return 1;
+  const hasImage = Boolean(project?.image || getProjectImage(project?.title, project?.live));
+
+  if (project?.isNew && hasLive) return 4;
+  if (hasStars && hasLive) return 3;
+  if (hasLive && hasImage) return 2;
+  if (hasStars && hasImage) return 1;
   return 0;
 }
 
@@ -544,6 +746,7 @@ export function toFeaturedHomeProjects(projects = [], limit = 6) {
     const hasLive = Boolean(project.live && project.live !== '#');
     return {
       title: (project.title || '').replace(/[-_]+/g, ' ').trim(),
+      image: project.image || getProjectImage(project.title, project.live),
       description: project.desc || project.description || 'A project built and maintained on GitHub.',
       expertise: project.expertise || 'frontend',
       languages: project.languages || [],
@@ -566,16 +769,23 @@ export function toFeaturedHomeProjects(projects = [], limit = 6) {
 export function extractSkillsFromProjects(repositories = null, projects = []) {
   const rawSkills = [];
 
-  if (Array.isArray(repositories)) {
+  if (Array.isArray(repositories) && repositories.length > 0) {
     repositories
       .filter(repo => isPublicNonForkRepo(repo))
       .forEach(repo => {
         if (repo.language) rawSkills.push(repo.language);
         if (Array.isArray(repo.topics)) rawSkills.push(...repo.topics);
+        if (Array.isArray(repo.detectedTech)) rawSkills.push(...repo.detectedTech);
       });
   } else {
     projects.forEach(project => {
-      rawSkills.push(...(project.languages || []), ...(project.frameworks || []), ...(project.databases || []));
+      rawSkills.push(
+        ...(project.languages || []),
+        ...(project.frameworks || []),
+        ...(project.databases || []),
+        ...(project.libraries || []),
+        ...(project.css || [])
+      );
     });
   }
 

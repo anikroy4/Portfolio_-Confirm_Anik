@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGithubSync } from '../hooks/useGithubSync';
+import { submitContactMessage } from '../services/contactService';
+import ProjectPreviewMedia from '../components/ProjectPreviewMedia';
 
 const titles = ['Front-End Developer', 'React Enthusiast', 'MERN Stack Learner', 'UI/UX Designer'];
 
@@ -9,62 +11,8 @@ const expertiseMap = {
   frontend: { label: 'Front-End', icon: '🎨', color: 'from-blue-600 to-indigo-600' },
   backend: { label: 'Back-End', icon: '🛠️', color: 'from-blue-600 to-indigo-600' },
   uix: { label: 'UI/UX', icon: '✨', color: 'from-blue-600 to-indigo-600' },
-  learning: { label: 'Learning', icon: '📚', color: 'from-blue-600 to-indigo-600' }
+  learning: { label: 'CS & Algorithms', icon: '📐', color: 'from-blue-600 to-indigo-600' }
 };
-
-const fallbackProjects = [
-  {
-    title: 'NOVACART Ecommarce',
-    description: 'Full-stack e-commerce platform built with modern JavaScript, responsive storefront UI, and live Vercel deployment.',
-    expertise: 'fullstack',
-    languages: ['JavaScript'],
-    frameworks: ['React'],
-    libraries: [],
-    databases: [],
-    css: ['Tailwind CSS'],
-    tech: ['JavaScript', 'React', 'Tailwind CSS', 'Vercel'],
-    stars: 1,
-    isLive: true,
-    liveLink: 'https://novacraftecommarcebd.vercel.app/',
-    sourceLink: 'https://github.com/anikroy4/NOVACART-Ecommarce',
-    gradient: 'from-blue-600 via-indigo-600 to-purple-600',
-    highlights: ['Live on Vercel', 'Full-Stack Architecture', 'E-Commerce']
-  },
-  {
-    title: 'Craftbit Tech BD LTD',
-    description: 'Official company website for Craftbit Tech BD showcasing software services, project portfolio, and client solutions.',
-    expertise: 'frontend',
-    languages: ['JavaScript'],
-    frameworks: ['React'],
-    libraries: [],
-    databases: [],
-    css: ['Tailwind CSS'],
-    tech: ['React', 'Tailwind CSS', 'JavaScript', 'Vercel'],
-    stars: 1,
-    isLive: true,
-    liveLink: 'https://craftbit-tech-bd-ltd.vercel.app',
-    sourceLink: 'https://github.com/anikroy4/Craftbit-Tech-BD_LTD',
-    gradient: 'from-slate-800 via-blue-800 to-indigo-700',
-    highlights: ['Agency Brand', 'Responsive Design', 'Live on Vercel']
-  },
-  {
-    title: 'Cleaningwebsite',
-    description: 'Full-stack cleaning service business platform with service booking, customer inquiry flow, and responsive UI.',
-    expertise: 'fullstack',
-    languages: ['JavaScript'],
-    frameworks: ['React'],
-    libraries: [],
-    databases: [],
-    css: ['Tailwind CSS'],
-    tech: ['React', 'Tailwind CSS', 'JavaScript', 'Vercel'],
-    stars: 1,
-    isLive: true,
-    liveLink: 'https://cleaningwebsite-three.vercel.app',
-    sourceLink: 'https://github.com/anikroy4/Cleaningwebsite',
-    gradient: 'from-blue-500 via-blue-600 to-indigo-600',
-    highlights: ['Service Booking', 'Clean UI', 'Live on Vercel']
-  }
-];
 
 function formatSyncTime(timestamp) {
   if (!timestamp) return null;
@@ -95,7 +43,7 @@ export default function Home() {
     syncNotice,
     forceSync
   } = useGithubSync();
-  const selectedProjects = featuredProjects.length > 0 ? featuredProjects : fallbackProjects;
+  const selectedProjects = featuredProjects;
   const liveProjectsCount = useMemo(
     () => allGithubProjects.filter(p => p.isLive || (p.live && p.live !== '#')).length,
     [allGithubProjects]
@@ -107,24 +55,14 @@ export default function Home() {
     event.preventDefault();
     setContactResult("Sending....");
 
-    const formData = new FormData(event.target);
-    formData.append("access_key", "e4106535-020e-4d43-8efc-40bf4f2e77e9");
-
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setContactResult("Form Submitted Successfully");
+      const result = await submitContactMessage(event.target, 'home');
+      if (result.success) {
+        setContactResult(result.message);
         event.target.reset();
         setTimeout(() => setContactResult(''), 6000);
       } else {
-        console.error("Error from Web3Forms:", data);
-        setContactResult(data.message || "Error submitting form");
+        setContactResult(result.message || "Error submitting form");
       }
     } catch (err) {
       console.error("Fetch Error:", err);
@@ -216,6 +154,7 @@ export default function Home() {
                 <img 
                   src="/profile.jpg" 
                   alt="Anik Roy" 
+                  fetchPriority="high"
                   className="w-full h-full object-cover object-top rounded-full" 
                 />
               </div>
@@ -292,14 +231,13 @@ export default function Home() {
                   <div className="absolute -bottom-20 -left-20 w-40 h-40 rounded-full bg-indigo-500/10 blur-3xl"></div>
                 </div>
 
-                {/* Image Placeholder - Elegant visual with equal sizing */}
+                {/* Project Website Preview - Elegant visual with equal sizing */}
                 <div className="aspect-16/10 w-full rounded-xl overflow-hidden mb-5 relative bg-linear-to-br from-slate-100 via-slate-50 to-slate-100 dark:from-slate-800 dark:via-slate-800/70 dark:to-slate-900 border border-slate-200/60 dark:border-slate-700/50">
-                  {/* Inner glow pattern */}
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)]"></div>
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(99,102,241,0.10),transparent_55%)]"></div>
-                  
-                  {/* Hover overlay */}
-                  <div className="absolute inset-0 bg-linear-to-tr from-blue-600/0 via-indigo-600/0 to-blue-600/0 group-hover:from-blue-600/10 group-hover:via-indigo-600/8 group-hover:to-blue-600/10 transition-all duration-500"></div>
+                  <ProjectPreviewMedia
+                    src={project.image}
+                    alt={`${project.title} website preview`}
+                    fallbackIcon={hasLive ? '🚀' : '💻'}
+                  />
                   
                   {/* Expertise Badge - Refined */}
                   <div className="absolute top-3 left-3 z-10">
@@ -313,22 +251,12 @@ export default function Home() {
 
                   {/* Project Number + Stars - Elegant */}
                   <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
-                    <div className="rounded-full border border-white/40 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md px-2.5 py-1 text-slate-600/90 dark:text-slate-400 text-[10px] font-black tracking-[0.15em] shadow-sm">
+                    <div className="rounded-full border border-white/40 dark:border-white/10 bg-white/85 dark:bg-slate-900/80 backdrop-blur-md px-2.5 py-1 text-slate-700 dark:text-slate-300 text-[10px] font-black tracking-[0.15em] shadow-sm">
                       0{idx + 1}
                     </div>
-                    <div className="inline-flex items-center gap-1 rounded-full border border-amber-200/60 dark:border-amber-500/20 bg-linear-to-r from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20 backdrop-blur-md px-2 py-0.5 shadow-sm">
+                    <div className="inline-flex items-center gap-1 rounded-full border border-amber-200/60 dark:border-amber-500/20 bg-linear-to-r from-amber-50/95 to-yellow-50/95 dark:from-amber-950/70 dark:to-yellow-950/60 backdrop-blur-md px-2 py-0.5 shadow-sm">
                       <span className="text-sm leading-none" style={{ filter: 'drop-shadow(0 0 2px rgba(251,191,36,0.4))' }}>⭐</span>
                       <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300">{project.stars ?? 0}</span>
-                    </div>
-                  </div>
-
-                  {/* Center Icon - Elegant presentation */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="relative">
-                      <div className="absolute inset-0 rounded-3xl bg-blue-500/10 blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
-                      <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-white/60 dark:bg-slate-800/50 border border-white/70 dark:border-slate-700/50 backdrop-blur-md shadow-lg shadow-slate-900/5 group-hover:scale-110 transition-transform duration-500">
-                        <span className="text-3xl drop-shadow-sm">{hasLive ? '🚀' : '💻'}</span>
-                      </div>
                     </div>
                   </div>
 
@@ -364,9 +292,11 @@ export default function Home() {
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug tracking-tight transition-all duration-300 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-linear-to-r group-hover:from-blue-600 group-hover:to-indigo-600 dark:group-hover:from-blue-400 dark:group-hover:to-indigo-400 line-clamp-1">
                     {project.title}
                   </h3>
-                  <p className="mt-2.5 text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3 min-h-18">
-                    {project.description}
-                  </p>
+                  <div className="mt-2.5 min-h-[3.9rem]">
+                    <p className="text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                      {project.description}
+                    </p>
+                  </div>
 
                   {/* Highlights / Feature Pills - Elegant compact */}
                   {project.highlights?.length > 0 && (
@@ -424,7 +354,7 @@ export default function Home() {
                             Frameworks
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {project.frameworks.slice(0, 4).map((tech, tIdx) => (
+                            {project.frameworks.slice(0, 5).map((tech, tIdx) => (
                               <span
                                 key={tIdx}
                                 className="rounded-md border border-blue-200/60 bg-blue-50/80 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:hover:border-blue-700"
@@ -441,7 +371,7 @@ export default function Home() {
                             Tools &amp; DB
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {project.databases?.slice(0, 2).map((tech, tIdx) => (
+                            {project.databases?.slice(0, 3).map((tech, tIdx) => (
                               <span
                                 key={`db-${tIdx}`}
                                 className="rounded-md border border-indigo-200/60 bg-indigo-50/80 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 dark:hover:border-indigo-700"
@@ -449,7 +379,7 @@ export default function Home() {
                                 {tech}
                               </span>
                             ))}
-                            {project.libraries?.slice(0, 2).map((tech, tIdx) => (
+                            {project.libraries?.slice(0, 4).map((tech, tIdx) => (
                               <span
                                 key={`lib-${tIdx}`}
                                 className="rounded-md border border-slate-200/60 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700/50 dark:bg-slate-800/80 dark:text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600"
@@ -466,7 +396,7 @@ export default function Home() {
                             Styling
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {project.css.slice(0, 2).map((tech, tIdx) => (
+                            {project.css.slice(0, 3).map((tech, tIdx) => (
                               <span
                                 key={tIdx}
                                 className="rounded-md border border-slate-200/60 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700/50 dark:bg-slate-800/80 dark:text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600"

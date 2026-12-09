@@ -1,8 +1,14 @@
 /* global process */
+import { enrichRepositoriesFromGitHub } from '../src/utils/githubRepoEnricher.js';
+import { getMongoDb } from './_lib/mongodb.js';
 
 const GITHUB_USERNAME = process.env.GITHUB_USERNAME || 'anikroy4';
 const SYNC_INTERVAL_SECONDS = 24 * 60 * 60; // 24 hours
+const SYNC_INTERVAL_MS = SYNC_INTERVAL_SECONDS * 1000;
 const MAX_PAGES = 5;
+
+const PROJECTS_COLLECTION = 'github_projects';
+const SYNC_META_COLLECTION = 'github_sync_meta';
 
 function buildGitHubHeaders() {
   const headers = {
@@ -27,6 +33,7 @@ function normalizeRepoRecord(repository) {
     html_url: repository.html_url,
     stargazers_count: Number(repository.stargazers_count || 0),
     forks_count: Number(repository.forks_count || 0),
+    default_branch: repository.default_branch || 'HEAD',
     updated_at: repository.updated_at || null,
     pushed_at: repository.pushed_at || null,
     created_at: repository.created_at || null,
@@ -187,6 +194,7 @@ function parseRepositoriesFromProfileHtml(html, username) {
       html_url: `https://github.com/${fullPath}`,
       stargazers_count: Number(starsRaw || 0),
       forks_count: 0,
+      default_branch: 'HEAD',
       updated_at: updatedMatch ? updatedMatch[1] : null,
       pushed_at: updatedMatch ? updatedMatch[1] : null,
       created_at: null,
@@ -277,10 +285,19 @@ async function reconcileWithPublicHtml(apiRepos, htmlRepos, username, headers) {
 
 export async function fetchGitHubRepositoriesWithFallback(
   username = GITHUB_USERNAME,
-  { forceRefresh = false } = {}
+  { forceRefresh = false, enrich = true } = {}
 ) {
   const headers = buildGitHubHeaders();
   const errors = [];
+
+  const finalize = async (projects, provider) => {
+    if (!enrich) return { projects, provider };
+    const enriched = await enrichRepositoriesFromGitHub(projects, username, {
+      concurrency: 12,
+      timeoutMs: 3500
+    });
+    return { projects: enriched, provider };
+  };
 
   try {
     if (forceRefresh) {
@@ -296,18 +313,18 @@ export async function fetchGitHubRepositoriesWithFallback(
           username,
           headers
         );
-        return { projects, provider: 'github-users+web' };
+        return finalize(projects, 'github-users+web');
       }
 
       if (usersResult.status === 'fulfilled') {
-        return { projects: usersResult.value, provider: 'github-users-api' };
+        return finalize(usersResult.value, 'github-users-api');
       }
 
       throw usersResult.reason;
     }
 
     const projects = await fetchViaUsersApi(username, headers, false);
-    return { projects, provider: 'github-users-api' };
+    return finalize(projects, 'github-users-api');
   } catch (err) {
     errors.push(`users-api: ${err.message}`);
   }
@@ -326,22 +343,122 @@ export async function fetchGitHubRepositoriesWithFallback(
       username,
       headers
     );
-    return { projects, provider: 'github-search+web' };
+    return finalize(projects, 'github-search+web');
   }
 
   if (searchResult.status === 'fulfilled') {
-    return { projects: searchResult.value, provider: 'github-search-api' };
+    return finalize(searchResult.value, 'github-search-api');
   }
   errors.push(`search-api: ${searchResult.reason?.message || 'failed'}`);
 
   if (htmlResult.status === 'fulfilled') {
-    return { projects: htmlResult.value, provider: 'github-web-fallback' };
+    return finalize(htmlResult.value, 'github-web-fallback');
   }
   errors.push(`web-fallback: ${htmlResult.reason?.message || 'failed'}`);
 
   const combined = new Error(`All GitHub sync sources failed (${errors.join('; ')})`);
   combined.status = 502;
   throw combined;
+}
+
+async function readCachedProjectsFromDb(db, username) {
+  if (!db) return null;
+
+  try {
+    const meta = await db.collection(SYNC_META_COLLECTION).findOne({ _id: username });
+    if (!meta) return null;
+
+    const docs = await db
+      .collection(PROJECTS_COLLECTION)
+      .find({ githubUsername: username })
+      .toArray();
+
+    if (!Array.isArray(docs) || docs.length === 0) return null;
+
+    const projects = docs.map(doc => {
+      const { _id, githubUsername, nameLower, dbUpdatedAt, ...repo } = doc;
+      void _id;
+      void githubUsername;
+      void nameLower;
+      void dbUpdatedAt;
+      return repo;
+    });
+
+    const syncedAtMs = Number(meta.syncedAtMs || Date.parse(meta.syncedAt || '') || 0);
+    const isFresh = syncedAtMs > 0 && Date.now() - syncedAtMs < SYNC_INTERVAL_MS;
+
+    return {
+      projects,
+      provider: meta.provider || 'mongodb',
+      syncedAtMs,
+      nextSyncAtMs: syncedAtMs + SYNC_INTERVAL_MS,
+      isFresh
+    };
+  } catch (error) {
+    console.warn('[mongodb] Failed to read cached projects:', error?.message || error);
+    return null;
+  }
+}
+
+async function writeProjectsToDb(db, username, projects, provider, syncedAtMs) {
+  if (!db || !Array.isArray(projects)) return false;
+
+  try {
+    const nowDate = new Date(syncedAtMs);
+    const projectCol = db.collection(PROJECTS_COLLECTION);
+    const metaCol = db.collection(SYNC_META_COLLECTION);
+
+    const activeIds = [];
+    const operations = projects.map(project => {
+      const nameLower = String(project.title || project.name || '').toLowerCase();
+      const docId = `${username}:${nameLower}`;
+      activeIds.push(docId);
+      return {
+        updateOne: {
+          filter: { _id: docId },
+          update: {
+            $set: {
+              ...project,
+              githubUsername: username,
+              nameLower,
+              dbUpdatedAt: nowDate
+            }
+          },
+          upsert: true
+        }
+      };
+    });
+
+    if (operations.length > 0) {
+      await projectCol.bulkWrite(operations, { ordered: false });
+    }
+
+    await projectCol.deleteMany({
+      githubUsername: username,
+      _id: { $nin: activeIds }
+    });
+
+    await metaCol.updateOne(
+      { _id: username },
+      {
+        $set: {
+          username,
+          provider,
+          count: projects.length,
+          syncedAtMs,
+          syncedAt: nowDate.toISOString(),
+          nextSyncAt: new Date(syncedAtMs + SYNC_INTERVAL_MS).toISOString(),
+          updatedAt: nowDate
+        }
+      },
+      { upsert: true }
+    );
+
+    return true;
+  } catch (error) {
+    console.warn('[mongodb] Failed to persist synced projects:', error?.message || error);
+    return false;
+  }
 }
 
 export default async function handler(request, response) {
@@ -354,17 +471,38 @@ export default async function handler(request, response) {
   const refreshParam = request.query?.refresh ?? parsedUrl.searchParams.get('refresh');
   const forceRefresh = refreshParam === '1' || refreshParam === 'true';
 
+  const db = await getMongoDb();
+  const dbCached = await readCachedProjectsFromDb(db, GITHUB_USERNAME);
+
+  // Serve directly from MongoDB when cached data is fresh (<24h) and not force-refreshing
+  if (!forceRefresh && dbCached?.isFresh) {
+    response.setHeader(
+      'Cache-Control',
+      `public, max-age=3600, s-maxage=${SYNC_INTERVAL_SECONDS}, stale-while-revalidate=3600`
+    );
+    return response.status(200).json({
+      username: GITHUB_USERNAME,
+      provider: `mongodb:${dbCached.provider}`,
+      persisted: true,
+      syncedAt: new Date(dbCached.syncedAtMs).toISOString(),
+      nextSyncAt: new Date(dbCached.nextSyncAtMs).toISOString(),
+      syncIntervalSeconds: SYNC_INTERVAL_SECONDS,
+      count: dbCached.projects.length,
+      projects: dbCached.projects
+    });
+  }
+
   try {
     const { projects, provider } = await fetchGitHubRepositoriesWithFallback(GITHUB_USERNAME, {
       forceRefresh
     });
     const syncedAtMs = Date.now();
     const nextSyncAtMs = syncedAtMs + SYNC_INTERVAL_SECONDS * 1000;
+    const persisted = await writeProjectsToDb(db, GITHUB_USERNAME, projects, provider, syncedAtMs);
 
     if (forceRefresh) {
       response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     } else {
-      // Cache on Vercel Edge CDN for 24 hours (86400s)
       response.setHeader(
         'Cache-Control',
         `public, max-age=3600, s-maxage=${SYNC_INTERVAL_SECONDS}, stale-while-revalidate=3600`
@@ -373,7 +511,8 @@ export default async function handler(request, response) {
 
     return response.status(200).json({
       username: GITHUB_USERNAME,
-      provider,
+      provider: persisted ? `mongodb+${provider}` : provider,
+      persisted,
       syncedAt: new Date(syncedAtMs).toISOString(),
       nextSyncAt: new Date(nextSyncAtMs).toISOString(),
       syncIntervalSeconds: SYNC_INTERVAL_SECONDS,
@@ -381,6 +520,22 @@ export default async function handler(request, response) {
       projects
     });
   } catch (error) {
+    // Graceful degradation: serve stale MongoDB snapshot if live GitHub fetch failed
+    if (dbCached?.projects?.length > 0) {
+      response.setHeader('Cache-Control', 'no-store');
+      return response.status(200).json({
+        username: GITHUB_USERNAME,
+        provider: 'mongodb-stale',
+        persisted: true,
+        stale: true,
+        syncedAt: new Date(dbCached.syncedAtMs).toISOString(),
+        nextSyncAt: new Date(dbCached.nextSyncAtMs).toISOString(),
+        syncIntervalSeconds: SYNC_INTERVAL_SECONDS,
+        count: dbCached.projects.length,
+        projects: dbCached.projects
+      });
+    }
+
     console.error('Could not load GitHub projects:', error);
     const status =
       Number.isInteger(error?.status) && error.status >= 400 && error.status < 600
